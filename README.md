@@ -43,6 +43,6 @@ npm run typecheck && npm run build
 Segnalazioni, idee e modifiche sono benvenute: vedi [CONTRIBUTING.md](CONTRIBUTING.md). Le novità di ogni versione sono nel [CHANGELOG](CHANGELOG.md).
 
 ## Licenza
-Copyright (C) 2026 *[nome dell'autore]*
+Copyright (C) 2026 *poporni*
 
 Questo programma è software libero, rilasciato con licenza **GNU Affero General Public License v3.0** (AGPL-3.0): puoi usarlo, studiarlo, modificarlo e distribuirlo gratuitamente. Se pubblichi una versione modificata (anche solo come sito web), devi mettere a disposizione degli utenti il codice sorgente della tua versione con la stessa licenza e mantenere l'indicazione dell'autore originale. Il testo completo è nel file [LICENSE](LICENSE).
