@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Colori del gruppo (R G B). Valori predefiniti: l'admin può cambiarli dalla pagina Configurazione */
+:root {
+  --giallo-logo: 245 196 0;
+  --giallo-sfondo: 255 241 168;
+  --blu-logo: 31 58 95;
+  --blu-sfondo: 187 214 242;
+}
+
+/* iPhone: niente zoom automatico sui campi */
+@media (max-width: 640px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Campi data: Safari iOS li fa uscire dal contenitore */
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+}
+
+/* Le celle delle griglie possono restringersi */
+.grid > * {
+  min-width: 0;
+}

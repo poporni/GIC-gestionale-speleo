@@ -1,0 +1,2 @@
+[functions.gestione-utenze]
+verify_jwt = true

@@ -1,0 +1,97 @@
+# Guida di avvio per un nuovo gruppo
+
+Tempo: circa un'ora. Non serve saper programmare. Tieni aperte due schede: Supabase e Netlify.
+
+Costo: 0 €. Un dominio proprio è facoltativo (circa 10–15 € l'anno).
+
+---
+
+## 1. Crea il progetto Supabase
+1. Vai su [supabase.com](https://supabase.com), crea un account e premi **New project**.
+2. Scegli un nome (per esempio il nome del gruppo), una regione europea (es. *Frankfurt*) e una **password del database lunga**: conservala in un posto sicuro (non serve nell'app).
+3. Attendi un paio di minuti che il progetto sia pronto.
+
+## 2. Crea il database
+1. In Supabase apri **SQL Editor** → **New query**.
+2. Apri il file `database/001_installazione.sql` di questo repository, copia **tutto** il contenuto e incollalo.
+3. Premi **Run**. Se compare un avviso sulla RLS scegli **Run without RLS** (è normale: lo script attiva già la protezione su tutte le tabelle).
+4. Alla fine vedi la riga `OK: installazione completata`.
+
+## 3. Blocca le registrazioni libere (importante)
+Supabase, di default, lascia registrare chiunque. Nel tuo gestionale gli utenti li crea solo l'admin.
+1. **Authentication** → **Sign In / Providers** (o *Providers*) → **Email**.
+2. Disattiva **Allow new users to sign up** e salva.
+
+## 4. Crea il primo amministratore
+1. **Authentication** → **Users** → **Add user** → **Create new user**: inserisci email e password, spunta **Auto Confirm User**.
+2. Apri `database/002_primo_admin.sql`, sostituisci `LA-TUA-EMAIL@ESEMPIO.IT` con la stessa email, incolla nel SQL Editor e premi **Run**.
+3. Il risultato deve mostrare la tua email con ruolo `admin`.
+
+## 5. Pubblica la funzione per gestire le utenze
+Serve per creare le utenze degli altri soci dalla pagina Soci.
+1. **Edge Functions** → **Deploy a new function** → **Via Editor**.
+2. Nome: `gestione-utenze` (esattamente così).
+3. Cancella l'esempio, incolla il contenuto di `supabase/functions/gestione-utenze/index.ts` e premi **Deploy**.
+4. Lascia attiva l'opzione di verifica del login (*Verify JWT*).
+
+## 6. Copia indirizzo e chiave pubblica
+**Project Settings** → **API** (o *API Keys*): copia
+- **Project URL** (`https://xxxx.supabase.co`);
+- la chiave **anon** o **publishable**.
+
+Non copiare mai la chiave **service_role**.
+
+## 7. Pubblica il sito su Netlify
+**Metodo consigliato (con GitHub, riceverai gli aggiornamenti):**
+1. Su GitHub premi **Fork** su questo repository.
+2. Su [netlify.com](https://www.netlify.com) crea un account → **Add new site** → **Import an existing project** → scegli GitHub e il tuo fork.
+3. Le impostazioni di build sono già nel file `netlify.toml`: non cambiarle.
+4. Prima di pubblicare apri **Environment variables** e aggiungi:
+   - `VITE_SUPABASE_URL` = il Project URL del punto 6
+   - `VITE_SUPABASE_ANON_KEY` = la chiave anon del punto 6
+5. Premi **Deploy**. Dopo qualche minuto hai un indirizzo del tipo `nome-casuale.netlify.app`.
+
+*Senza GitHub:* scarica il progetto, crea un file `.env` (copia di `.env.example`) con i due valori, esegui `npm install` e `npm run build`, poi trascina la cartella `dist` su Netlify (**Add new site** → **Deploy manually**).
+
+Se cambi le variabili dopo la pubblicazione, devi pubblicare di nuovo il sito (**Deploys** → **Trigger deploy**): le variabili entrano nell'app al momento della costruzione.
+
+## 8. Indirizzo per Supabase
+In Supabase: **Authentication** → **URL Configuration** → **Site URL**: inserisci l'indirizzo del sito Netlify (o il tuo dominio). Serve per i collegamenti nelle email, come il recupero password.
+
+## 9. Primo accesso e configurazione del gruppo
+1. Apri il sito e accedi con l'email e la password del punto 4.
+2. Vai in **Configurazione** e imposta:
+   - **nome dell'app**, **sottotitolo** e **nome del gruppo**;
+   - i **quattro colori** del gruppo;
+   - i **due loghi**: uno per lo schermo (meglio quadrato) e uno per PDF e immagini (meglio largo). Usa file sotto 1 MB.
+   - i **permessi del magazzino** (chi può gestire articoli, carico/scarico, movimentazione).
+3. In **Tipologie articoli** crea le categorie di materiale.
+4. In **Soci** inserisci i soci (anno di associazione e periodi di attività) e, per chi deve accedere, crea l'**utenza** dalla scheda del socio.
+5. In **Magazzinieri** indica i soci che gestiscono il materiale.
+
+Collega anche il tuo account admin al tuo socio (passo facoltativo in fondo a `database/002_primo_admin.sql`), così l'app sa chi sei.
+
+## 10. Dominio personalizzato (facoltativo)
+Netlify → **Domain management** → **Add a domain**. La via più semplice è un sottodominio (per esempio `gestionale.tuodominio.it`): aggiungi nel pannello del tuo provider un record **CNAME** verso l'indirizzo Netlify che ti viene indicato. Il certificato HTTPS è automatico e gratuito.
+
+## 11. Controllo finale
+In Supabase SQL Editor esegui `database/strumenti/integrita_dati.sql`. Non devono comparire righe **ERRORE** (all'inizio comparirà solo l'INFO sul numero di amministratori).
+
+## 12. Dopo l'avvio
+- **Backup:** il piano gratuito non fa backup automatici. Prima di ogni cambiamento importante e a fine anno esegui `database/strumenti/backup_dati.sql` (copia i dati dentro il database) ed esporta le tabelle dal Table Editor.
+- **Pausa:** su Supabase gratuito un progetto non usato per una settimana viene messo in pausa; si riattiva dal pannello. Basta un accesso a settimana per evitarlo.
+- **Limiti del piano gratuito** (verifica i valori aggiornati su supabase.com/pricing): 500 MB di database, 1 GB di file, 50.000 utenti attivi al mese: più che sufficienti per un gruppo.
+- **Aggiornamenti:** sul tuo fork usa **Sync fork** su GitHub: Netlify ripubblica da solo. Se la nuova versione cambia il database, trovi i file in `database/migrazioni/` e le istruzioni nel `CHANGELOG.md`.
+
+## Problemi comuni
+| Sintomo | Causa probabile |
+| --- | --- |
+| Pagina "Configurazione mancante" | Mancano le due variabili su Netlify (punto 7), oppure non hai ripubblicato dopo averle inserite |
+| Schermata di accesso senza nome e logo | Indirizzo o chiave sbagliati, oppure il progetto Supabase è in pausa |
+| "Invalid API key" | Chiave copiata male o di un altro progetto |
+| Dopo il login non vedi nulla / non sei admin | Lo script 002 non è stato eseguito o l'email non coincide |
+| Errore creando un'utenza | La funzione `gestione-utenze` non è pubblicata (punto 5) o non ha questo esatto nome |
+| Il sito si aggiorna ma i dati sembrano di un altro gruppo | Stai usando le variabili di un altro progetto: controlla il punto 7 |
+
+## Licenza e sorgente
+Il programma è rilasciato con licenza GNU AGPL-3.0. Puoi usarlo e modificarlo liberamente; se pubblichi una versione modificata devi rendere disponibile il codice sorgente agli utenti, con la stessa licenza e citando l'autore originale. Vedi `LICENSE`.
