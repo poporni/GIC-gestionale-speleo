@@ -49,7 +49,8 @@ Non copiare mai la chiave **service_role**.
 4. Prima di pubblicare apri **Environment variables** e aggiungi:
    - `VITE_SUPABASE_URL` = il Project URL del punto 6
    - `VITE_SUPABASE_ANON_KEY` = la chiave anon del punto 6
-5. Premi **Deploy**. Dopo qualche minuto hai un indirizzo del tipo `nome-casuale.netlify.app`.
+5. (Facoltativo) Aggiungi anche `VITE_URL_SORGENTE` con l'indirizzo del tuo repository GitHub: in fondo al menu e nella pagina di accesso comparirà il link «Codice sorgente», come chiede la licenza AGPL se hai modificato il programma.
+6. Premi **Deploy**. Dopo qualche minuto hai un indirizzo del tipo `nome-casuale.netlify.app`.
 
 *Senza GitHub:* scarica il progetto, crea un file `.env` (copia di `.env.example`) con i due valori, esegui `npm install` e `npm run build`, poi trascina la cartella `dist` su Netlify (**Add new site** → **Deploy manually**).
 
@@ -58,30 +59,35 @@ Se cambi le variabili dopo la pubblicazione, devi pubblicare di nuovo il sito (*
 ## 8. Indirizzo per Supabase
 In Supabase: **Authentication** → **URL Configuration** → **Site URL**: inserisci l'indirizzo del sito Netlify (o il tuo dominio). Serve per i collegamenti nelle email, come il recupero password.
 
-## 9. Primo accesso e configurazione del gruppo
+## 9. Primo accesso e avvio guidato
 1. Apri il sito e accedi con l'email e la password del punto 4.
-2. Vai in **Configurazione** e imposta:
-   - **nome dell'app**, **sottotitolo** e **nome del gruppo**;
-   - i **quattro colori** del gruppo;
-   - i **due loghi**: uno per lo schermo (meglio quadrato) e uno per PDF e immagini (meglio largo). Usa file sotto 1 MB.
-   - i **permessi del magazzino** (chi può gestire articoli, carico/scarico, movimentazione).
-3. In **Tipologie articoli** crea le categorie di materiale.
-4. In **Soci** inserisci i soci (anno di associazione e periodi di attività) e, per chi deve accedere, crea l'**utenza** dalla scheda del socio.
-5. In **Magazzinieri** indica i soci che gestiscono il materiale.
-
-Collega anche il tuo account admin al tuo socio (passo facoltativo in fondo a `database/002_primo_admin.sql`), così l'app sa chi sei.
+2. Al primo accesso l'amministratore trova l'**Avvio guidato**: una procedura a 10 passi, con le voci già fatte spuntate in automatico:
+   1. benvenuto;
+   2. **nome dell'app, sottotitolo, nome del gruppo e quattro colori** (pagina Configurazione, poi «Salva nome e colori»);
+   3. **due loghi in PNG** (massimo 2 MB ciascuno): uno per lo schermo, meglio quadrato e trasparente, e uno più largo per PDF e immagini;
+   4. **permessi del magazzino** e visibilità della pagina Soci;
+   5. **tipologie di articoli** (corde, moschettoni, ancoraggi…);
+   6. **soci**, a partire da te, con anno di associazione;
+   7. **collega il tuo account al tuo socio**;
+   8. **magazzinieri**;
+   9. **utenze** per gli altri soci (dalla scheda del socio);
+   10. promemoria finali e «Concludi».
+3. «Più tardi» (o la X) chiude la procedura e la ripropone al prossimo accesso; «Concludi» la nasconde. Si riapre sempre da **Configurazione → Avvio guidato**.
+4. Quando premi «Vai alla pagina», la procedura diventa un pulsante giallo in basso a destra: premilo per tornare al passo in cui eri.
 
 ## 10. Dominio personalizzato (facoltativo)
 Netlify → **Domain management** → **Add a domain**. La via più semplice è un sottodominio (per esempio `gestionale.tuodominio.it`): aggiungi nel pannello del tuo provider un record **CNAME** verso l'indirizzo Netlify che ti viene indicato. Il certificato HTTPS è automatico e gratuito.
 
 ## 11. Controllo finale
-In Supabase SQL Editor esegui `database/strumenti/integrita_dati.sql`. Non devono comparire righe **ERRORE** (all'inizio comparirà solo l'INFO sul numero di amministratori).
+In Supabase SQL Editor esegui `database/strumenti/integrita_dati.sql`. Non devono comparire righe **ERRORE**: le righe INFO sono solo promemoria (per esempio i soci ancora senza dati).
+
+In fondo al menu laterale vedi la **versione dell'app** (e, su Netlify, le prime cifre del commit pubblicato): ti serve per sapere quale versione sta girando.
 
 ## 12. Dopo l'avvio
 - **Backup:** il piano gratuito non fa backup automatici. Prima di ogni cambiamento importante e a fine anno esegui `database/strumenti/backup_dati.sql` (copia i dati dentro il database) ed esporta le tabelle dal Table Editor.
 - **Pausa:** su Supabase gratuito un progetto non usato per una settimana viene messo in pausa; si riattiva dal pannello. Basta un accesso a settimana per evitarlo.
 - **Limiti del piano gratuito** (verifica i valori aggiornati su supabase.com/pricing): 500 MB di database, 1 GB di file, 50.000 utenti attivi al mese: più che sufficienti per un gruppo.
-- **Aggiornamenti:** sul tuo fork usa **Sync fork** su GitHub: Netlify ripubblica da solo. Se la nuova versione cambia il database, trovi i file in `database/migrazioni/` e le istruzioni nel `CHANGELOG.md`.
+- **Aggiornamenti:** sul tuo fork usa **Sync fork** su GitHub: Netlify ripubblica da solo. Se la nuova versione cambia il database, trovi i file in `database/migrazioni/` e le istruzioni nel `CHANGELOG.md`: eseguili nel SQL Editor **prima** di pubblicare la nuova versione.
 
 ## Problemi comuni
 | Sintomo | Causa probabile |
@@ -89,7 +95,7 @@ In Supabase SQL Editor esegui `database/strumenti/integrita_dati.sql`. Non devon
 | Pagina "Configurazione mancante" | Mancano le due variabili su Netlify (punto 7), oppure non hai ripubblicato dopo averle inserite |
 | Schermata di accesso senza nome e logo | Indirizzo o chiave sbagliati, oppure il progetto Supabase è in pausa |
 | "Invalid API key" | Chiave copiata male o di un altro progetto |
-| Dopo il login non vedi nulla / non sei admin | Lo script 002 non è stato eseguito o l'email non coincide |
+| Dopo il login non vedi nulla / non sei admin | Lo script `002_primo_admin.sql` non è stato eseguito o l'email non coincide |
 | Errore creando un'utenza | La funzione `gestione-utenze` non è pubblicata (punto 5) o non ha questo esatto nome |
 | Il sito si aggiorna ma i dati sembrano di un altro gruppo | Stai usando le variabili di un altro progetto: controlla il punto 7 |
 

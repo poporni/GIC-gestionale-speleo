@@ -14,6 +14,8 @@ interface RoleContextValue {
   puo: (chiave: ChiavePermesso) => boolean;
   /** rilegge i permessi (da usare dopo averli modificati nella configurazione) */
   ricaricaPermessi: () => Promise<void>;
+  /** rilegge ruolo e socio collegato (da usare dopo aver collegato l'account a un socio) */
+  ricaricaProfilo: () => Promise<void>;
 }
 
 const RoleContext = createContext<RoleContextValue | undefined>(undefined);
@@ -33,6 +35,14 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     const mappa: Record<string, boolean> = {};
     (data as { chiave: string; consentito: boolean }[]).forEach((r) => { mappa[r.chiave] = r.consentito; });
     setPermessi(mappa);
+  };
+
+  const ricaricaProfilo = async () => {
+    if (!userId) return;
+    const { data } = await supabase.from('profili_utenti').select('ruolo, id_socio').eq('user_id', userId).maybeSingle();
+    const profilo = data as Pick<ProfiloUtente, 'ruolo' | 'id_socio'> | null;
+    setRuolo(profilo?.ruolo ?? 'utente');
+    setIdSocio(profilo?.id_socio ?? null);
   };
 
   useEffect(() => {
@@ -66,7 +76,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const puo = (chiave: ChiavePermesso) => isAdmin || permessi[chiave] === true;
 
   return (
-    <RoleContext.Provider value={{ ruolo, isAdmin, idSocio, loadingRole, puo, ricaricaPermessi: caricaPermessi }}>
+    <RoleContext.Provider value={{ ruolo, isAdmin, idSocio, loadingRole, puo, ricaricaPermessi: caricaPermessi, ricaricaProfilo }}>
       {children}
     </RoleContext.Provider>
   );

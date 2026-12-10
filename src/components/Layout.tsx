@@ -25,6 +25,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useRole } from '@/lib/RoleContext';
 import { useConfigurazione } from '@/lib/ConfigurazioneContext';
 import type { AzioneRapidaTipo } from '@/lib/azioniRapide';
+import InfoVersione from '@/components/InfoVersione';
 
 export type PageKey = 'magazzino' | 'carico-scarico' | 'progetti' | 'attivita' | 'soci' | 'magazzinieri' | 'rendiconto' | 'pianificazione' | 'tipologie' | 'configurazione';
 
@@ -175,6 +176,7 @@ export default function Layout({ currentPage, onNavigate, onAzioneRapida, onProf
             <LogOut className="w-5 h-5 shrink-0" />
             Esci
           </button>
+          <InfoVersione className="px-3 pt-2 text-[10px] leading-snug text-white/35" />
         </div>
       </aside>
 

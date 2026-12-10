@@ -23,7 +23,8 @@ select jsonb_pretty(jsonb_build_object(
   'colonne', (
     select coalesce(jsonb_agg(jsonb_build_object(
       'tabella', table_name, 'colonna', column_name, 'tipo', data_type, 'udt', udt_name,
-      'nullable', is_nullable, 'default', column_default, 'generata', generation_expression)
+      'nullable', is_nullable, 'default', column_default, 'generata', generation_expression,
+      'identita', case when is_identity = 'YES' then identity_generation end)
       order by table_name, ordinal_position), '[]')
     from information_schema.columns where table_schema='public'),
   'vincoli', (

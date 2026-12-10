@@ -3,7 +3,7 @@
 Il progetto nasce nel mondo speleologico e vive di chi lo usa. Ogni contributo è benvenuto: segnalazioni, idee, correzioni, traduzioni, nuove funzioni.
 
 ## Segnalare un problema o proporre un'idea
-Apri una *Issue* su GitHub. Indica: cosa volevi fare, cosa è successo, che browser/telefono usi. **Non incollare mai** chiavi, password o dati personali dei soci. Per problemi di sicurezza non usare le Issue pubbliche: scrivi al contatto indicato nel README.
+Apri una *Issue* su GitHub. Indica: cosa volevi fare, cosa è successo, che browser/telefono usi. **Non incollare mai** chiavi, password o dati personali dei soci. Per problemi di sicurezza non usare le Issue pubbliche: segui [SECURITY.md](SECURITY.md).
 
 ## Proporre una modifica
 1. Fai un *fork* e crea un ramo con un nome chiaro (`correzione-pdf-presenze`).

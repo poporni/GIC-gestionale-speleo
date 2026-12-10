@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { RoleProvider, useRole } from '@/lib/RoleContext';
-import { ConfigurazioneProvider } from '@/lib/ConfigurazioneContext';
+import { ConfigurazioneProvider, useConfigurazione } from '@/lib/ConfigurazioneContext';
 import Login from '@/components/Login';
 import Layout, { type PageKey } from '@/components/Layout';
 import Magazzino from '@/pages/Magazzino';
@@ -15,7 +15,8 @@ import Pianificazione from '@/pages/Pianificazione';
 import TipologieArticoli from '@/pages/TipologieArticoli';
 import Configurazione from '@/pages/Configurazione';
 import { supabase } from '@/lib/supabase';
-import { KeyRound, Loader2 } from 'lucide-react';
+import { Compass, KeyRound, Loader2 } from 'lucide-react';
+import AvvioGuidato from '@/components/AvvioGuidato';
 import WizardMovimenta from '@/components/WizardMovimenta';
 import { SceltaProgettoModal, SceltaArticoloModal } from '@/components/SceltaRapidaModal';
 import type { AzioneRapida, AzioneRapidaTipo } from '@/lib/azioniRapide';
@@ -107,7 +108,8 @@ function ScegliPassword() {
 
 function AppInner() {
   const { session, loading } = useAuth();
-  const { loadingRole, idSocio } = useRole();
+  const { loadingRole, idSocio, isAdmin } = useRole();
+  const { config, ricaricaConfigurazione } = useConfigurazione();
   const [page, setPage] = useState<PageKey>('rendiconto');
   const [dettaglio, setDettaglio] = useState<DettaglioRichiesto | null>(null);
 
@@ -122,6 +124,17 @@ function AppInner() {
   const [articoloWizard, setArticoloWizard] = useState<MaterialeV | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [socioRichiesto, setSocioRichiesto] = useState<{ id: number; ts: number } | null>(null);
+
+  /* Avvio guidato: si propone all'admin finché non viene concluso; «Più tardi» lo rimanda al prossimo accesso */
+  const [avvio, setAvvio] = useState<{ stato: 'chiuso' | 'aperto' | 'ridotto'; passo: number }>({ stato: 'chiuso', passo: 0 });
+  const avvioProposto = useRef(false);
+  useEffect(() => {
+    if (avvioProposto.current || loading || loadingRole || !session || !isAdmin) return;
+    if (!config.avvio_completato) {
+      avvioProposto.current = true;
+      setAvvio({ stato: 'aperto', passo: 0 });
+    }
+  }, [loading, loadingRole, session, isAdmin, config.avvio_completato]);
 
   const apriProfilo = () => {
     if (idSocio == null) return;
@@ -208,7 +221,7 @@ function AppInner() {
           )}
           {page === 'magazzinieri' && <Magazzinieri />}
           {page === 'tipologie' && <TipologieArticoli />}
-          {page === 'configurazione' && <Configurazione />}
+          {page === 'configurazione' && <Configurazione onApriAvvio={() => setAvvio({ stato: 'aperto', passo: 0 })} />}
           {page === 'rendiconto' && <Rendiconto onApri={(pagina, d) => navigaConDettaglio(pagina, d)} />}
           {page === 'pianificazione' && (
             <Pianificazione
@@ -219,6 +232,32 @@ function AppInner() {
           )}
         </div>
       </Layout>
+
+      {isAdmin && avvio.stato === 'aperto' && (
+        <AvvioGuidato
+          passo={avvio.passo}
+          onPasso={(p) => setAvvio({ stato: 'aperto', passo: p })}
+          onVai={(pagina) => {
+            setDettaglio(null);
+            setPage(pagina);
+            setAvvio((a) => ({ ...a, stato: 'ridotto' }));
+          }}
+          onPiuTardi={() => setAvvio((a) => ({ ...a, stato: 'chiuso' }))}
+          onConcludi={async () => {
+            await ricaricaConfigurazione();
+            setAvvio({ stato: 'chiuso', passo: 0 });
+          }}
+        />
+      )}
+      {isAdmin && avvio.stato === 'ridotto' && (
+        <button
+          onClick={() => setAvvio((a) => ({ ...a, stato: 'aperto' }))}
+          className="fixed bottom-4 right-4 z-[60] flex items-center gap-2 px-4 py-3 rounded-full bg-giallo-logo text-blu-logo text-sm font-semibold shadow-lg hover:brightness-95 transition"
+        >
+          <Compass className="w-4 h-4" />
+          Torna all'avvio guidato · passo {avvio.passo + 1}
+        </button>
+      )}
 
       {sceltaRelazione && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-blu-logo/50" onClick={() => setSceltaRelazione(false)}>

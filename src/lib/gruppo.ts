@@ -14,6 +14,8 @@ export interface ConfigGruppo {
   logo_stampa_versione: number;
   pagina_soci_utenti: boolean;
   contatti_soci_utenti: boolean;
+  /* false = l'avvio guidato si propone all'admin al primo accesso */
+  avvio_completato: boolean;
 }
 
 export const CONFIG_DEFAULT: ConfigGruppo = {
@@ -30,6 +32,8 @@ export const CONFIG_DEFAULT: ConfigGruppo = {
   logo_stampa_versione: 0,
   pagina_soci_utenti: true,
   contatti_soci_utenti: false,
+  /* true di proposito: se la colonna manca (database non aggiornato) l'avvio guidato non compare */
+  avvio_completato: true,
 };
 
 /* Copia "globale" della configurazione, per i punti che non sono componenti React (PDF e immagini) */

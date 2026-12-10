@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Lock, Mail, Loader2, LogIn } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useConfigurazione } from '@/lib/ConfigurazioneContext';
+import InfoVersione from '@/components/InfoVersione';
 
 export default function Login() {
   const { signIn } = useAuth();
@@ -98,6 +99,7 @@ export default function Login() {
         <p className="text-center text-blu-logo/50 text-xs mt-6">
           Solo membri autorizzati. Nessuna registrazione pubblica.
         </p>
+        <InfoVersione className="text-center text-blu-logo/40 text-[11px] mt-2" />
       </div>
     </div>
   );
