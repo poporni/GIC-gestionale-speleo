@@ -45,6 +45,18 @@ export default function AvvioGuidato({ passo, onPasso, onVai, onPiuTardi, onConc
   const [collegando, setCollegando] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
   const [concludendo, setConcludendo] = useState(false);
+  /* Passi solo informativi: si spuntano quando vengono visti (memorizzato finché la scheda resta aperta) */
+  const [visti, setVisti] = useState<number[]>(() => {
+    try { return JSON.parse(sessionStorage.getItem('avvio_visti') ?? '[]') as number[]; } catch { return []; }
+  });
+  useEffect(() => {
+    setVisti((v) => {
+      if (v.includes(passo)) return v;
+      const nuovo = [...v, passo];
+      try { sessionStorage.setItem('avvio_visti', JSON.stringify(nuovo)); } catch { /* memoria non disponibile: nessun problema */ }
+      return nuovo;
+    });
+  }, [passo]);
 
   const carica = useCallback(async () => {
     const [tipologie, nSoci, magazzinieri, utenti, elenco] = await Promise.all([
@@ -114,14 +126,14 @@ export default function AvvioGuidato({ passo, onPasso, onVai, onPiuTardi, onConc
       ),
     },
     {
-      titolo: 'Nome, sottotitolo e colori',
-      breve: 'Nomi e colori',
+      titolo: 'Nome del gruppo e colori',
+      breve: 'Nome e colori',
       fatto: config.nome_gruppo.trim() !== '',
       corpo: (
         <>
           <p>
-            In <b>Configurazione</b> scegli il nome dell'app, il sottotitolo e il nome del tuo gruppo, e i quattro colori.
-            Compaiono nella schermata di accesso, nel menu, nei PDF e nelle immagini esportate.
+            In <b>Configurazione</b> scrivi il nome del tuo gruppo e scegli i quattro colori.
+            Compaiono nella schermata di accesso, nei PDF e nelle immagini esportate.
           </p>
           <p className="text-slate-500">Dopo aver scritto tutto premi «Salva nome e colori».</p>
           <Vai pagina="configurazione" testo="Apri Configurazione" />
@@ -303,12 +315,12 @@ export default function AvvioGuidato({ passo, onPasso, onVai, onPiuTardi, onConc
               className={`shrink-0 w-7 h-7 rounded-full text-xs font-semibold flex items-center justify-center transition ${
                 i === corrente
                   ? 'bg-blu-logo text-white'
-                  : q.fatto
+                  : q.fatto || (q.fatto === null && visti.includes(i))
                   ? 'bg-green-100 text-green-700'
                   : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
               }`}
             >
-              {q.fatto && i !== corrente ? <Check className="w-3.5 h-3.5" /> : i + 1}
+              {(q.fatto || (q.fatto === null && visti.includes(i))) && i !== corrente ? <Check className="w-3.5 h-3.5" /> : i + 1}
             </button>
           ))}
         </div>

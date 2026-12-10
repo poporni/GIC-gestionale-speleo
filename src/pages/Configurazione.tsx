@@ -58,8 +58,6 @@ function ImpostazioniGruppo() {
   const salvaTesti = async () => {
     setSalvando(true);
     await aggiorna({
-      nome_app: bozza.nome_app.trim() || CONFIG_DEFAULT.nome_app,
-      sottotitolo: bozza.sottotitolo.trim(),
       nome_gruppo: bozza.nome_gruppo.trim(),
       colore_giallo_logo: bozza.colore_giallo_logo,
       colore_giallo_sfondo: bozza.colore_giallo_sfondo,
@@ -127,19 +125,11 @@ function ImpostazioniGruppo() {
         <div className="flex items-start gap-3">
           <Settings className="w-5 h-5 text-blu-logo shrink-0 mt-0.5" />
           <div>
-            <h4 className="font-semibold text-blu-logo">Nomi dell'app e del gruppo</h4>
-            <p className="text-sm text-slate-500 mt-0.5">Compaiono nella schermata di accesso, nel menu, nel titolo del browser e nei PDF.</p>
+            <h4 className="font-semibold text-blu-logo">Nome del gruppo</h4>
+            <p className="text-sm text-slate-500 mt-0.5">Compare nella schermata di accesso, nel titolo del browser e nei PDF.</p>
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className={labelClass}>Nome dell'app</label>
-            <input value={bozza.nome_app} onChange={(e) => setBozza({ ...bozza, nome_app: e.target.value })} maxLength={40} className={inputClass} placeholder="Es. Gic" />
-          </div>
-          <div>
-            <label className={labelClass}>Sottotitolo</label>
-            <input value={bozza.sottotitolo} onChange={(e) => setBozza({ ...bozza, sottotitolo: e.target.value })} maxLength={60} className={inputClass} placeholder="Es. Gestionale Speleo" />
-          </div>
           <div className="sm:col-span-2">
             <label className={labelClass}>Nome del gruppo</label>
             <input value={bozza.nome_gruppo} onChange={(e) => setBozza({ ...bozza, nome_gruppo: e.target.value })} className={inputClass} placeholder="Es. Gruppo Speleologico…" />

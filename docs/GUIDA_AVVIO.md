@@ -63,7 +63,7 @@ In Supabase: **Authentication** → **URL Configuration** → **Site URL**: inse
 1. Apri il sito e accedi con l'email e la password del punto 4.
 2. Al primo accesso l'amministratore trova l'**Avvio guidato**: una procedura a 10 passi, con le voci già fatte spuntate in automatico:
    1. benvenuto;
-   2. **nome dell'app, sottotitolo, nome del gruppo e quattro colori** (pagina Configurazione, poi «Salva nome e colori»);
+   2. **nome del gruppo e quattro colori** (pagina Configurazione, poi «Salva nome e colori»);
    3. **due loghi in PNG** (massimo 2 MB ciascuno): uno per lo schermo, meglio quadrato e trasparente, e uno più largo per PDF e immagini;
    4. **permessi del magazzino** e visibilità della pagina Soci;
    5. **tipologie di articoli** (corde, moschettoni, ancoraggi…);
