@@ -4,6 +4,11 @@ Tempo: circa un'ora. Non serve saper programmare. Tieni aperte due schede: Supab
 
 Costo: 0 €. Un dominio proprio è facoltativo (circa 10–15 € l'anno).
 
+## 0. Prima di cominciare
+Ti servono tre account gratuiti: **Supabase** (database e utenti), **GitHub** (il codice) e **Netlify** (il sito). Per la tua email di amministratore puoi usare quella che vuoi: va bene anche la stessa usata in un altro progetto, perché ogni progetto Supabase ha i propri utenti.
+Il piano gratuito di Supabase consente 2 progetti attivi: se ne hai già due, mettine uno in pausa o eliminalo.
+Tieni a portata di mano un blocco note dove incollare: Project URL, chiave pubblica, indirizzo del sito.
+
 ---
 
 ## 1. Crea il progetto Supabase
@@ -19,8 +24,8 @@ Costo: 0 €. Un dominio proprio è facoltativo (circa 10–15 € l'anno).
 
 ## 3. Blocca le registrazioni libere (importante)
 Supabase, di default, lascia registrare chiunque. Nel tuo gestionale gli utenti li crea solo l'admin.
-1. **Authentication** → **Sign In / Providers** (o *Providers*) → **Email**.
-2. Disattiva **Allow new users to sign up** e salva.
+1. **Authentication** → **Sign In / Providers** → **Email**.
+2. Disattiva **Allow new users to sign up** (nelle versioni più recenti: «User Signups») e salva.
 
 ## 4. Crea il primo amministratore
 1. **Authentication** → **Users** → **Add user** → **Create new user**: inserisci email e password, spunta **Auto Confirm User**.
@@ -35,9 +40,9 @@ Serve per creare le utenze degli altri soci dalla pagina Soci.
 4. Lascia attiva l'opzione di verifica del login (*Verify JWT*).
 
 ## 6. Copia indirizzo e chiave pubblica
-**Project Settings** → **API** (o *API Keys*): copia
+**Project Settings** → **API Keys** (o *API*): copia
 - **Project URL** (`https://xxxx.supabase.co`);
-- la chiave **anon** o **publishable**.
+- la chiave **anon** oppure **publishable** (inizia con `sb_publishable_`). Attenzione: non copiare il «Project ID/reference», che non è una chiave.
 
 Non copiare mai la chiave **service_role**.
 
@@ -50,7 +55,8 @@ Non copiare mai la chiave **service_role**.
    - `VITE_SUPABASE_URL` = il Project URL del punto 6
    - `VITE_SUPABASE_ANON_KEY` = la chiave anon del punto 6
 5. (Facoltativo) Aggiungi anche `VITE_URL_SORGENTE` con l'indirizzo del tuo repository GitHub: in fondo al menu e nella pagina di accesso comparirà il link «Codice sorgente», come chiede la licenza AGPL se hai modificato il programma.
-6. Premi **Deploy**. Dopo qualche minuto hai un indirizzo del tipo `nome-casuale.netlify.app`.
+6. Se la costruzione fallisce segnalando «secrets scanning», aggiungi la variabile `SECRETS_SCAN_OMIT_KEYS` = `VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY` (sono valori pubblici per progettazione). Non spuntare «contains secret values».
+7. Premi **Deploy**. Dopo qualche minuto hai un indirizzo del tipo `nome-casuale.netlify.app`.
 
 *Senza GitHub:* scarica il progetto, crea un file `.env` (copia di `.env.example`) con i due valori, esegui `npm install` e `npm run build`, poi trascina la cartella `dist` su Netlify (**Add new site** → **Deploy manually**).
 
@@ -74,6 +80,8 @@ In Supabase: **Authentication** → **URL Configuration** → **Site URL**: inse
    10. promemoria finali e «Concludi».
 3. «Più tardi» (o la X) chiude la procedura e la ripropone al prossimo accesso; «Concludi» la nasconde. Si riapre sempre da **Configurazione → Avvio guidato**.
 4. Quando premi «Vai alla pagina», la procedura diventa un pulsante giallo in basso a destra: premilo per tornare al passo in cui eri.
+
+**Cosa devi vedere se è andato tutto bene:** accesso con il tuo admin; nome «Gestionale / Gruppo speleologico» e loghi neutri (è normale: li personalizzi nell'avvio guidato); nessun dato; in fondo al menu la versione (1.2.0 o successiva). Il nome dell'app e il sottotitolo non si modificano dalla pagina: cambia solo il nome del gruppo.
 
 ## 10. Dominio personalizzato (facoltativo)
 Netlify → **Domain management** → **Add a domain**. La via più semplice è un sottodominio (per esempio `gestionale.tuodominio.it`): aggiungi nel pannello del tuo provider un record **CNAME** verso l'indirizzo Netlify che ti viene indicato. Il certificato HTTPS è automatico e gratuito.
