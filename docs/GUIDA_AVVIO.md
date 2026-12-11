@@ -14,7 +14,12 @@ Tieni a portata di mano un blocco note dove incollare: Project URL, chiave pubbl
 ## 1. Crea il progetto Supabase
 1. Vai su [supabase.com](https://supabase.com), crea un account e premi **New project**.
 2. Scegli un nome (per esempio il nome del gruppo), una regione europea (es. *Frankfurt*) e una **password del database lunga**: conservala in un posto sicuro (non serve nell'app).
-3. Attendi un paio di minuti che il progetto sia pronto.
+3. Nella sezione **Data access** (o *Security*) della schermata di creazione trovi tre opzioni. Imposta così:
+   - **Enable Data API**: **spuntata** (obbligatoria: l'app parla con il database attraverso di essa);
+   - **Grant API access to new tables automatically**: lasciala **non spuntata** (lo script del punto 2 concede da solo gli accessi necessari);
+   - **Enable RLS on new tables automatically**: **non spuntata** o spuntata, è indifferente (lo script attiva già la protezione RLS su tutte le tabelle). Se la spunti, è solo una sicurezza in più.
+   Se hai già creato il progetto con scelte diverse non serve rifarlo: lo script funziona in ogni caso.
+4. Attendi un paio di minuti che il progetto sia pronto.
 
 ## 2. Crea il database
 1. In Supabase apri **SQL Editor** → **New query**.
@@ -40,7 +45,7 @@ Serve per creare le utenze degli altri soci dalla pagina Soci.
 4. Lascia attiva l'opzione di verifica del login (*Verify JWT*).
 
 ## 6. Copia indirizzo e chiave pubblica
-**Project Settings** → **API Keys** (o *API*): copia
+Nella pagina iniziale (**Home**) del progetto, subito sotto il nome, trovi già **Project URL** e la chiave pubblica: puoi copiarli da lì. In alternativa: **Project Settings** → **API Keys** (o *API*). Copia
 - **Project URL** (`https://xxxx.supabase.co`);
 - la chiave **anon** oppure **publishable** (inizia con `sb_publishable_`). Attenzione: non copiare il «Project ID/reference», che non è una chiave.
 
@@ -103,6 +108,7 @@ In fondo al menu laterale vedi la **versione dell'app** (e, su Netlify, le prime
 | Pagina "Configurazione mancante" | Mancano le due variabili su Netlify (punto 7), oppure non hai ripubblicato dopo averle inserite |
 | Schermata di accesso senza nome e logo | Indirizzo o chiave sbagliati, oppure il progetto Supabase è in pausa |
 | "Invalid API key" | Chiave copiata male o di un altro progetto |
+| «permission denied for table…» dopo il login | Lo script `001_installazione.sql` non è stato eseguito per intero (rilancialo: si può ripetere solo su un database vuoto, altrimenti esegui solo il blocco finale «Accesso dell'API ai dati») |
 | Dopo il login non vedi nulla / non sei admin | Lo script `002_primo_admin.sql` non è stato eseguito o l'email non coincide |
 | Errore creando un'utenza | La funzione `gestione-utenze` non è pubblicata (punto 5) o non ha questo esatto nome |
 | Il sito si aggiorna ma i dati sembrano di un altro gruppo | Stai usando le variabili di un altro progetto: controlla il punto 7 |

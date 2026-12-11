@@ -2472,6 +2472,17 @@ $$;
 revoke all on function public.crea_backup(text) from public, anon;
 grant execute on function public.crea_backup(text) to authenticated;
 
+-- =====================================================================
+-- Accesso dell'API ai dati (serve anche se in Supabase l'opzione
+-- "Grant API access to new tables automatically" e' disattivata).
+-- La protezione vera e' data dalle policy RLS tabella per tabella.
+-- =====================================================================
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant select on public.configurazione_gruppo to anon;
+revoke insert, update on public.backup_dati from authenticated;
+
 -- Verifica finale
 select 'OK: installazione completata' as esito,
        (select count(*) from pg_tables where schemaname = 'public') as tabelle;

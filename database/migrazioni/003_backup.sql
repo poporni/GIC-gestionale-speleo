@@ -77,3 +77,6 @@ revoke all on function public.crea_backup(text) from public, anon;
 grant execute on function public.crea_backup(text) to authenticated;
 
 select count(*) as copie_presenti from public.backup_dati;
+
+-- Accesso dell'API alla tabella (necessario se l'opzione Supabase "Grant API access to new tables automatically" e' disattivata)
+grant select, delete on public.backup_dati to authenticated;

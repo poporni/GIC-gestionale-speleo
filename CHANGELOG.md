@@ -1,5 +1,9 @@
 # Novità
 
+## 1.2.1
+- Installazione: lo script concede esplicitamente gli accessi dell'API ai dati, così funziona anche con l'opzione Supabase «Grant API access to new tables automatically» disattivata.
+- Guida di avvio: indicate le scelte da fare nella creazione del progetto Supabase (Data API e RLS).
+
 ## 1.2.0 – dicembre 2026
 - **Backup dei dati** da Configurazione: crea una copia di tutte le tabelle nel database (ultime 10) e la scarica come file; avviso se l'ultima copia è vecchia.
 - Database: nuova migrazione `database/migrazioni/003_backup.sql` (chi ha già un database la esegue prima di aggiornare l'app).
