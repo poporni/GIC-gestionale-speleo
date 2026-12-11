@@ -1,0 +1,32 @@
+# Evita la pausa del progetto Supabase gratuito: due volte a settimana fa
+# una richiesta in sola lettura al database (impostazioni del gruppo, pubbliche).
+# Se la richiesta fallisce, GitHub ti manda una email: e' anche un controllo
+# che il progetto sia raggiungibile.
+#
+# Servono due "Secrets" nel repository (Settings > Secrets and variables > Actions):
+#   SUPABASE_URL        es. https://xxxxxxxx.supabase.co
+#   SUPABASE_ANON_KEY   la chiave anon / publishable (mai la service_role)
+name: Mantieni attivo Supabase
+
+on:
+  schedule:
+    - cron: '17 6 * * 1,4'   # lunedi e giovedi, 06:17 UTC
+  workflow_dispatch:          # si puo' lanciare anche a mano da Actions
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Richiesta al database
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Mancano i Secrets SUPABASE_URL e/o SUPABASE_ANON_KEY"; exit 1
+          fi
+          code=$(curl -s -o /dev/null -w "%{http_code}" \
+            "$SUPABASE_URL/rest/v1/configurazione_gruppo?select=id&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY")
+          echo "Risposta del database: $code"
+          test "$code" = "200"
