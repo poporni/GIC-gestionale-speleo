@@ -23,7 +23,8 @@ Segui la **[guida di avvio](docs/GUIDA_AVVIO.md)**: circa un'ora, senza scrivere
 | `src/` | L'app (React, Vite, TypeScript, Tailwind) |
 | `database/` | Script SQL: installazione, primo admin, migrazioni e strumenti di verifica/backup |
 | `supabase/functions/` | Funzione `gestione-utenze` (creazione e gestione utenze, solo admin) |
-| `docs/` | Guide |
+| `docs/` | Guide: avvio, backup e ripristino |
+| `.github/workflows/` | Automazione facoltativa per non mandare in pausa Supabase |
 
 ## Sviluppo in locale
 ```bash

@@ -276,7 +276,7 @@ export default function AvvioGuidato({ passo, onPasso, onVai, onPiuTardi, onConc
         <>
           <p>Ottimo: l'app è pronta. Qualche promemoria utile:</p>
           <ul className="list-disc pl-5 space-y-1.5">
-            <li><b>Backup:</b> il piano gratuito di Supabase non li fa da solo. Esegui ogni tanto lo script <code>backup_dati.sql</code> dal SQL Editor.</li>
+            <li><b>Backup:</b> il piano gratuito di Supabase non li fa da solo. Da <b>Configurazione → Backup dei dati</b> crei e scarichi una copia: fallo dopo le modifiche importanti e a fine anno.</li>
             <li><b>Pausa:</b> un progetto Supabase gratuito non usato per una settimana viene messo in pausa: basta un accesso a settimana.</li>
             <li><b>Controlli:</b> lo script <code>integrita_dati.sql</code> verifica sicurezza e coerenza dei dati.</li>
             <li><b>Aggiornamenti:</b> leggi le novità nel file CHANGELOG del progetto prima di aggiornare.</li>

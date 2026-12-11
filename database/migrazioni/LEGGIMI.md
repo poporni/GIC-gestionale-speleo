@@ -7,6 +7,7 @@ Le migrazioni qui sotto servono a chi ha **già** un database creato con una ver
 | File | Introdotta con | Cosa fa |
 | --- | --- | --- |
 | `002_avvio_guidato.sql` | 1.1.0 | Segno "avvio guidato concluso" e funzione per collegare l'account admin a un socio |
+| `003_backup.sql` | 1.2.0 | Tabella delle copie di backup e funzione `crea_backup()` (pagina Configurazione → Backup dei dati) |
 
 Per aggiornare un database esistente:
 

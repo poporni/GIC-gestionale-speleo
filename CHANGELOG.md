@@ -1,5 +1,10 @@
 # Novità
 
+## 1.2.0 – dicembre 2026
+- **Backup dei dati** da Configurazione: crea una copia di tutte le tabelle nel database (ultime 10) e la scarica come file; avviso se l'ultima copia è vecchia.
+- Database: nuova migrazione `database/migrazioni/003_backup.sql` (chi ha già un database la esegue prima di aggiornare l'app).
+- Nuova automazione facoltativa `.github/workflows/mantieni-attivo.yml` per evitare la pausa dei progetti Supabase gratuiti.
+
 ## 1.1.1 – dicembre 2026
 - Avvio guidato: i passi solo informativi (benvenuto, permessi, fine) si spuntano quando li hai visti.
 - Configurazione: nome dell'app e sottotitolo non sono modificabili dalla pagina (restano quelli del database); si imposta il nome del gruppo.

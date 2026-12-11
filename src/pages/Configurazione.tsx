@@ -1,3 +1,4 @@
+import BackupDati from '@/components/BackupDati';
 import { useEffect, useState, useCallback } from 'react';
 import { Settings, Compass, Check, Loader2, AlertCircle, ShieldCheck, Palette, ImageIcon, Users, Trash2, Upload, RotateCcw } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -383,6 +384,8 @@ export default function Configurazione({ onApriAvvio }: { onApriAvvio?: () => vo
       </div>
 
       <ImpostazioniGruppo />
+
+      <BackupDati />
     </div>
   );
 }
