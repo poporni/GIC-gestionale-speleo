@@ -1,10 +1,11 @@
 import BackupDati from '@/components/BackupDati';
 import { useEffect, useState, useCallback } from 'react';
-import { Settings, Compass, Check, Loader2, AlertCircle, ShieldCheck, Palette, ImageIcon, Users, Trash2, Upload, RotateCcw } from 'lucide-react';
+import { Settings, Compass, Check, Loader2, AlertCircle, ShieldCheck, Palette, ImageIcon, Users, Trash2, Upload, RotateCcw, PencilLine } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useRole } from '@/lib/RoleContext';
 import PageLoader from '@/components/PageLoader';
 import { useConfigurazione } from '@/lib/ConfigurazioneContext';
+import { erroreStrutturaMancante } from '@/lib/versioneDb';
 import { CONFIG_DEFAULT, urlLogo, urlLogoStampa, type ConfigGruppo } from '@/lib/gruppo';
 
 type Livello = 'admin' | 'admin_magazzinieri' | 'tutti';
@@ -266,6 +267,75 @@ function ImpostazioniGruppo() {
 }
 
 
+function ModificaInserimenti() {
+  const { config, ricaricaConfigurazione } = useConfigurazione();
+  const [salvando, setSalvando] = useState(false);
+  const [salvato, setSalvato] = useState(false);
+  const [errore, setErrore] = useState<string | null>(null);
+
+  const scegli = async (valore: 'tutti' | 'propri') => {
+    if (valore === config.modifica_inserimenti) return;
+    setSalvando(true);
+    setSalvato(false);
+    setErrore(null);
+    const { data, error } = await supabase.from('configurazione_gruppo').update({ modifica_inserimenti: valore }).eq('id', 1).select('id');
+    setSalvando(false);
+    if (error) {
+      setErrore(erroreStrutturaMancante(error)
+        ? 'Per usare questa impostazione bisogna prima aggiornare il database alla versione 1.4.0 (vedi l\'avviso in alto).'
+        : error.message);
+      return;
+    }
+    if (!data || data.length === 0) { setErrore('Salvataggio non riuscito: permesso negato.'); return; }
+    await ricaricaConfigurazione();
+    setSalvato(true);
+  };
+
+  const OPZIONI: { valore: 'tutti' | 'propri'; etichetta: string; testo: string }[] = [
+    { valore: 'tutti', etichetta: 'Tutti modificano tutto', testo: 'Ogni utente può modificare ed eliminare le attività, i progetti e le uscite inseriti da chiunque.' },
+    { valore: 'propri', etichetta: 'Ognuno modifica le proprie', testo: 'Ogni utente può modificare ed eliminare solo ciò che ha inserito lui. Il referente di un progetto può modificare anche le uscite del suo progetto.' },
+  ];
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+      <div className="flex items-start gap-3">
+        <PencilLine className="w-5 h-5 text-blu-logo shrink-0 mt-0.5" />
+        <div>
+          <div className="flex items-center gap-2">
+            <h4 className="font-semibold text-blu-logo">Chi può modificare gli inserimenti</h4>
+            {salvando && <Loader2 className="w-4 h-4 animate-spin text-blu-logo" />}
+            {salvato && !salvando && <span className="inline-flex items-center gap-1 text-xs text-emerald-700"><Check className="w-3.5 h-3.5" />Salvato</span>}
+          </div>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Vale per le informazioni di attività, progetti e uscite di progetto. Gli admin possono sempre modificare tutto.
+            Le uscite si possono registrare sempre, in qualunque progetto, e la Pianificazione resta modificabile da tutti.
+            Il materiale ha regole separate (sopra).
+          </p>
+        </div>
+      </div>
+      <div className="grid sm:grid-cols-2 gap-3">
+        {OPZIONI.map((o) => (
+          <button
+            key={o.valore}
+            type="button"
+            disabled={salvando}
+            onClick={() => scegli(o.valore)}
+            className={`text-left rounded-xl border px-4 py-3 transition disabled:opacity-60 ${
+              config.modifica_inserimenti === o.valore
+                ? 'border-giallo-logo bg-giallo-sfondo'
+                : 'border-slate-200 bg-white hover:bg-slate-50'
+            }`}
+          >
+            <span className="block font-semibold text-blu-logo text-sm">{o.etichetta}</span>
+            <span className="block text-xs text-slate-500 mt-1">{o.testo}</span>
+          </button>
+        ))}
+      </div>
+      {errore && <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{errore}</div>}
+    </div>
+  );
+}
+
 export default function Configurazione({ onApriAvvio }: { onApriAvvio?: () => void } = {}) {
   const { isAdmin, ricaricaPermessi } = useRole();
   const [permessi, setPermessi] = useState<Permesso[]>([]);
@@ -382,6 +452,8 @@ export default function Configurazione({ onApriAvvio }: { onApriAvvio?: () => vo
           </div>
         ))}
       </div>
+
+      <ModificaInserimenti />
 
       <ImpostazioniGruppo />
 

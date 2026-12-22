@@ -16,6 +16,8 @@ export interface ConfigGruppo {
   contatti_soci_utenti: boolean;
   /* false = l'avvio guidato si propone all'admin al primo accesso */
   avvio_completato: boolean;
+  /* 'tutti' = ognuno modifica tutto; 'propri' = ognuno solo ciò che ha inserito (gli admin sempre tutto) */
+  modifica_inserimenti: 'tutti' | 'propri';
 }
 
 export const CONFIG_DEFAULT: ConfigGruppo = {
@@ -34,6 +36,7 @@ export const CONFIG_DEFAULT: ConfigGruppo = {
   contatti_soci_utenti: false,
   /* true di proposito: se la colonna manca (database non aggiornato) l'avvio guidato non compare */
   avvio_completato: true,
+  modifica_inserimenti: 'tutti',
 };
 
 /* Copia "globale" della configurazione, per i punti che non sono componenti React (PDF e immagini) */

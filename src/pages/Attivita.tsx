@@ -24,6 +24,10 @@ import MaterialeTrasferimentiTab from '@/components/MaterialeTrasferimentiTab';
 import CompilatoreFisso from '@/components/CompilatoreFisso';
 import PersonaSelect from '@/components/PersonaSelect';
 import PartecipantiSelect from '@/components/PartecipantiSelect';
+import CommentiRelazione from '@/components/CommentiRelazione';
+import AvvisoData from '@/components/AvvisoData';
+import { oggiLocale, dataFutura, MSG_DATA_FUTURA, MSG_SENZA_SOCIO } from '@/lib/date';
+import { useTipiAttivita, useTipiProgetto, tipiPerFiltro } from '@/lib/tipi';
 import type { CsvColumn } from '@/lib/csv';
 import type { DettaglioRichiesto } from '@/App';
 import type { AzioneRapida } from '@/lib/azioniRapide';
@@ -47,32 +51,6 @@ interface AttivitaV extends Attivita {
   label_attivita: string | null;
   label_socio: string | null;
 }
-
-const TIPI_ATTIVITA = [
-  'Accompagnamento',
-  'Battuta di zona',
-  'Esplorazione/scavo',
-  'Fotografia',
-  'Gita Sezionale',
-  'Palestra',
-  'Ricerca scientifica',
-  'Rilievo',
-  'Uscita ricreativa',
-];
-
-const TIPI_PROGETTO = [
-  'Battuta di zona',
-  'Corso',
-  'Esplorazione/scavo',
-  'Fotografia',
-  'Palestra',
-  'Ricerca scientifica',
-  'Rilievo',
-  'Speleo-gita/postcorso',
-  'Stage',
-];
-
-const TODAY = new Date().toISOString().slice(0, 10);
 
 const fmtData = (s: string | null) =>
   s ? new Date(s).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
@@ -105,7 +83,7 @@ interface FormState {
 }
 
 const emptyForm = (idSocioDefault: number | null): FormState => ({
-  data_attivita: TODAY,
+  data_attivita: oggiLocale(),
   tipo_attivita: '',
   topos_attivita: '',
   descrizione_attivita: '',
@@ -126,7 +104,9 @@ interface AttivitaProps {
 }
 
 export default function Attivita({ dettaglioIniziale, onConsumaDettaglio, azione, onConsumaAzione, onApriProgetto }: AttivitaProps) {
-  const { idSocio, puo } = useRole();
+  const { idSocio, puo, puoModificare } = useRole();
+  const TIPI_ATTIVITA = useTipiAttivita();
+  const TIPI_PROGETTO = useTipiProgetto();
   const puoMovimentare = puo('movimentazione');
 
   const [attivita, setAttivita] = useState<AttivitaV[]>([]);
@@ -192,6 +172,7 @@ export default function Attivita({ dettaglioIniziale, onConsumaDettaglio, azione
     setDetail(prev => (prev ? attivita.find(a => a.id_attivita === prev.id_attivita) ?? null : null));
   }, [attivita]);
   const [richiediTrasf, setRichiediTrasf] = useState(false);
+  const [commentoEvidenziato, setCommentoEvidenziato] = useState<number | null>(null);
 
   /* Dettaglio richiesto da un'altra pagina (es. dal dettaglio articolo), aperto direttamente sulla scheda Materiale */
   useEffect(() => {
@@ -200,6 +181,7 @@ export default function Attivita({ dettaglioIniziale, onConsumaDettaglio, azione
     if (a) {
       setDetail(a);
       if (dettaglioIniziale.apriTrasforma) setRichiediTrasf(true);
+      setCommentoEvidenziato(dettaglioIniziale.idCommento ?? null);
       onConsumaDettaglio?.();
     }
   }, [dettaglioIniziale, attivita, onConsumaDettaglio]);
@@ -211,6 +193,11 @@ export default function Attivita({ dettaglioIniziale, onConsumaDettaglio, azione
     });
     return Array.from(set).sort((a, b) => b.localeCompare(a));
   }, [attivita]);
+
+  const tipiFiltro = useMemo(
+    () => tipiPerFiltro(TIPI_ATTIVITA, attivita.map((a) => a.tipo_attivita)),
+    [TIPI_ATTIVITA, attivita]
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -278,7 +265,7 @@ export default function Attivita({ dettaglioIniziale, onConsumaDettaglio, azione
     setEditingId(a.id_attivita);
     setIsClone(false);
     setForm({
-      data_attivita: a.data_attivita ?? TODAY,
+      data_attivita: a.data_attivita ?? oggiLocale(),
       tipo_attivita: a.tipo_attivita ?? '',
       topos_attivita: a.topos_attivita ?? '',
       descrizione_attivita: a.descrizione_attivita ?? '',
@@ -296,7 +283,7 @@ export default function Attivita({ dettaglioIniziale, onConsumaDettaglio, azione
     setEditingId(null);
     setIsClone(true);
     setForm({
-      data_attivita: TODAY,
+      data_attivita: oggiLocale(),
       tipo_attivita: a.tipo_attivita ?? '',
       topos_attivita: a.topos_attivita ?? '',
       descrizione_attivita: a.descrizione_attivita ?? '',
@@ -313,6 +300,8 @@ export default function Attivita({ dettaglioIniziale, onConsumaDettaglio, azione
   const handleSave = async () => {
     setFormError(null);
     if (!form.data_attivita) { setFormError("La data dell'attività è obbligatoria."); return; }
+    if (dataFutura(form.data_attivita)) { setFormError(MSG_DATA_FUTURA); return; }
+    if (!editingId && idSocio == null) { setFormError(MSG_SENZA_SOCIO); return; }
 
     setSaving(true);
     const payload = {
@@ -422,9 +411,11 @@ export default function Attivita({ dettaglioIniziale, onConsumaDettaglio, azione
             <input
               type="date"
               value={form.data_attivita}
+              max={oggiLocale()}
               onChange={(e) => setForm(f => ({ ...f, data_attivita: e.target.value }))}
               className={inputClass}
             />
+            <AvvisoData data={form.data_attivita} />
           </div>
 
           <div>
@@ -681,6 +672,7 @@ export default function Attivita({ dettaglioIniziale, onConsumaDettaglio, azione
 
   /* ── Dettaglio ── */
   if (detail) {
+    const modificabile = puoModificare(detail.id_socio);
     return (
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -725,13 +717,13 @@ export default function Attivita({ dettaglioIniziale, onConsumaDettaglio, azione
                 <Package className="w-4 h-4" />
                 Nuovo trasferimento
               </button>}
-              <button
+              {modificabile && <button
                 onClick={() => apriTrasforma(detail)}
                 className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-blu-logo/20 text-blu-logo text-sm font-semibold shadow-sm hover:bg-giallo-sfondo transition whitespace-nowrap"
               >
                 <FolderKanban className="w-4 h-4" />
                 Trasforma in uscita di progetto
-              </button>
+              </button>}
               <button
                 onClick={() => openClona(detail)}
                 className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-blu-logo/20 text-blu-logo text-sm font-semibold shadow-sm hover:bg-giallo-sfondo transition whitespace-nowrap"
@@ -739,22 +731,28 @@ export default function Attivita({ dettaglioIniziale, onConsumaDettaglio, azione
                 <Copy className="w-4 h-4" />
                 Clona
               </button>
-              <button
+              {modificabile && <button
                 onClick={() => openEdit(detail)}
                 className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-giallo-logo text-blu-logo text-sm font-semibold shadow-sm hover:brightness-95 transition whitespace-nowrap"
               >
                 <Pencil className="w-4 h-4" />
                 Modifica
-              </button>
-              <button
+              </button>}
+              {modificabile && <button
                 onClick={() => chiediEliminazione(detail)}
                 className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-red-200 text-red-600 text-sm font-semibold shadow-sm hover:bg-red-50 transition whitespace-nowrap"
               >
                 <Trash2 className="w-4 h-4" />
                 Elimina
-              </button>
+              </button>}
             </div>
           </div>
+
+          {!modificabile && (
+            <p className="text-xs text-slate-500 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2">
+              Puoi modificare solo le relazioni che hai inserito tu. Rivolgiti a {detail.label_socio ?? 'chi l\'ha compilata'} o a un amministratore.
+            </p>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2 text-sm">
             <div><span className="text-slate-400">Data:</span> <span className="text-slate-700">{fmtData(detail.data_attivita)}</span></div>
@@ -801,6 +799,8 @@ export default function Attivita({ dettaglioIniziale, onConsumaDettaglio, azione
             <p className="text-slate-700 text-sm mt-1 whitespace-pre-line">{detail.note ?? '—'}</p>
           </div>
         </div>
+
+        <CommentiRelazione idAttivita={detail.id_attivita} idSocioCompilatore={detail.id_socio} evidenzia={commentoEvidenziato} />
 
         {/* Scheda Materiale */}
         <div className="flex gap-1 p-1 bg-white rounded-xl border border-slate-200 w-fit">
@@ -909,7 +909,7 @@ export default function Attivita({ dettaglioIniziale, onConsumaDettaglio, azione
           className="px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blu-logo/30 focus:border-blu-logo/40 transition cursor-pointer"
         >
           <option value="tutti">Tutti i tipi</option>
-          {TIPI_ATTIVITA.map((t) => <option key={t} value={t}>{t}</option>)}
+          {tipiFiltro.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
       </div>
 

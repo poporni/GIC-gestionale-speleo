@@ -25,24 +25,12 @@ import CompilatoreFisso from '@/components/CompilatoreFisso';
 import PersonaSelect from '@/components/PersonaSelect';
 import PartecipantiSelect from '@/components/PartecipantiSelect';
 import type { CsvColumn } from '@/lib/csv';
+import { oggiLocale, MSG_SENZA_SOCIO } from '@/lib/date';
+import { useTipiProgetto, tipiPerFiltro } from '@/lib/tipi';
 import type { DettaglioRichiesto } from '@/App';
 import type { AzioneRapida } from '@/lib/azioniRapide';
 
 type StatoFilter = 'aperti' | 'chiusi' | 'tutti';
-
-const TIPI_PROGETTO = [
-  'Battuta di zona',
-  'Corso',
-  'Esplorazione/scavo',
-  'Fotografia',
-  'Palestra',
-  'Ricerca scientifica',
-  'Rilievo',
-  'Speleo-gita/postcorso',
-  'Stage',
-];
-
-const TODAY = new Date().toISOString().slice(0, 10);
 
 interface FormState {
   descrizione_progetto: string;
@@ -64,7 +52,7 @@ const emptyForm = (idSocioDefault: number | null): FormState => ({
   id_socio: idSocioDefault,
   organizzatore: '',
   soci_partecipanti: [],
-  data_inizio_progetto: TODAY,
+  data_inizio_progetto: oggiLocale(),
   data_fine_progetto: '',
   chiuso: false,
   note: '',
@@ -91,7 +79,8 @@ interface ProgettiProps {
 }
 
 export default function Progetti({ dettaglioIniziale, onConsumaDettaglio, azione, onConsumaAzione }: ProgettiProps) {
-  const { idSocio, puo } = useRole();
+  const { idSocio, puo, puoModificare } = useRole();
+  const TIPI_PROGETTO = useTipiProgetto();
 
   const [progetti, setProgetti] = useState<ProgettoV[]>([]);
   const [loading, setLoading] = useState(true);
@@ -141,6 +130,8 @@ export default function Progetti({ dettaglioIniziale, onConsumaDettaglio, azione
     setDetail(prev => (prev ? progetti.find(p => p.id_progetto === prev.id_progetto) ?? null : null));
   }, [progetti]);
 
+  const [uscitaRichiesta, setUscitaRichiesta] = useState<{ id: string; idCommento: number | null } | null>(null);
+
   /* Dettaglio richiesto da un'altra pagina (es. dal dettaglio articolo), aperto direttamente sulla scheda Materiale */
   useEffect(() => {
     if (!dettaglioIniziale || dettaglioIniziale.tipo !== 'progetto') return;
@@ -148,6 +139,7 @@ export default function Progetti({ dettaglioIniziale, onConsumaDettaglio, azione
     if (p) {
       setDetail(p);
       setDetailTab(dettaglioIniziale.tab ?? 'materiale');
+      setUscitaRichiesta(dettaglioIniziale.idUscita ? { id: dettaglioIniziale.idUscita, idCommento: dettaglioIniziale.idCommento ?? null } : null);
       onConsumaDettaglio?.();
     }
   }, [dettaglioIniziale, progetti, onConsumaDettaglio]);
@@ -192,6 +184,11 @@ export default function Progetti({ dettaglioIniziale, onConsumaDettaglio, azione
     progetti.forEach((p) => { if (p.anno_progetto != null) set.add(p.anno_progetto); });
     return Array.from(set).sort((a, b) => b - a);
   }, [progetti]);
+
+  const tipiFiltro = useMemo(
+    () => tipiPerFiltro(TIPI_PROGETTO, progetti.map((p) => p.tipo_progetto)),
+    [TIPI_PROGETTO, progetti]
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -242,7 +239,7 @@ export default function Progetti({ dettaglioIniziale, onConsumaDettaglio, azione
       id_socio: p.id_socio,
       organizzatore: p.organizzatore ?? '',
       soci_partecipanti: p.soci_partecipanti ?? [],
-      data_inizio_progetto: p.data_inizio_progetto ?? TODAY,
+      data_inizio_progetto: p.data_inizio_progetto ?? oggiLocale(),
       data_fine_progetto: p.data_fine_progetto ?? '',
       chiuso: p.chiuso,
       note: p.note ?? '',
@@ -261,7 +258,7 @@ export default function Progetti({ dettaglioIniziale, onConsumaDettaglio, azione
       id_socio: idSocio,
       organizzatore: p.organizzatore ?? '',
       soci_partecipanti: p.soci_partecipanti ?? [],
-      data_inizio_progetto: TODAY,
+      data_inizio_progetto: oggiLocale(),
       data_fine_progetto: '',
       chiuso: false,
       note: p.note ?? '',
@@ -274,6 +271,7 @@ export default function Progetti({ dettaglioIniziale, onConsumaDettaglio, azione
     setFormError(null);
     if (!form.descrizione_progetto.trim()) { setFormError('Il titolo del progetto è obbligatorio.'); return; }
     if (!form.data_inizio_progetto) { setFormError('La data di inizio è obbligatoria.'); return; }
+    if (!editingId && idSocio == null) { setFormError(MSG_SENZA_SOCIO); return; }
     if (form.data_fine_progetto && form.data_fine_progetto < form.data_inizio_progetto) {
       setFormError('La data di fine non può essere anteriore alla data di inizio.');
       return;
@@ -488,6 +486,7 @@ export default function Progetti({ dettaglioIniziale, onConsumaDettaglio, azione
 
   /* ── Dettaglio ── */
   if (detail) {
+    const modificabile = puoModificare(detail.id_socio);
     return (
       <div className="space-y-5">
         <button
@@ -526,22 +525,28 @@ export default function Progetti({ dettaglioIniziale, onConsumaDettaglio, azione
                 <Copy className="w-4 h-4" />
                 Clona
               </button>
-              <button
+              {modificabile && <button
                 onClick={() => openEdit(detail)}
                 className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-giallo-logo text-blu-logo text-sm font-semibold shadow-sm hover:brightness-95 transition whitespace-nowrap"
               >
                 <Pencil className="w-4 h-4" />
                 Modifica
-              </button>
-              <button
+              </button>}
+              {modificabile && <button
                 onClick={() => { setDeleteProgetto(detail); setDeleteError(null); }}
                 className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-red-200 text-red-600 text-sm font-semibold shadow-sm hover:bg-red-50 transition whitespace-nowrap"
               >
                 <Trash2 className="w-4 h-4" />
                 Elimina
-              </button>
+              </button>}
             </div>
           </div>
+
+          {!modificabile && (
+            <p className="text-xs text-slate-500 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2">
+              Puoi modificare solo i progetti che hai inserito tu. Rivolgiti a {detail.label_socio ?? 'chi l\'ha compilato'} o a un amministratore.
+            </p>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2 text-sm">
             <div><span className="text-slate-400">Tipo:</span> <span className="text-slate-700">{detail.tipo_progetto ?? '—'}</span></div>
@@ -619,7 +624,7 @@ export default function Progetti({ dettaglioIniziale, onConsumaDettaglio, azione
           </button>
         </div>
 
-        {detailTab === 'uscite' && <UsciteTab progetto={detail} onChanged={load} apriNuovaUscita={apriNuovaUscita} />}
+        {detailTab === 'uscite' && <UsciteTab progetto={detail} onChanged={load} apriNuovaUscita={apriNuovaUscita} uscitaRichiesta={uscitaRichiesta} />}
 
         {detailTab === 'materiale' && (
           <MaterialeProgettoTab
@@ -731,7 +736,7 @@ export default function Progetti({ dettaglioIniziale, onConsumaDettaglio, azione
           className="px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blu-logo/30 focus:border-blu-logo/40 transition cursor-pointer"
         >
           <option value="tutti">Tutti i tipi</option>
-          {TIPI_PROGETTO.map((t) => <option key={t} value={t}>{t}</option>)}
+          {tipiFiltro.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
         <div className="flex gap-1 p-1 bg-white rounded-xl border border-slate-200">
           {(['aperti', 'chiusi', 'tutti'] as StatoFilter[]).map((f) => (

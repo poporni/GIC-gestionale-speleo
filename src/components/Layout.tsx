@@ -20,14 +20,16 @@ import {
   ClipboardList,
   Tags,
   Settings,
+  ListChecks,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useRole } from '@/lib/RoleContext';
 import { useConfigurazione } from '@/lib/ConfigurazioneContext';
 import type { AzioneRapidaTipo } from '@/lib/azioniRapide';
+import Notifiche, { type Notifica } from '@/components/Notifiche';
 import InfoVersione from '@/components/InfoVersione';
 
-export type PageKey = 'magazzino' | 'carico-scarico' | 'progetti' | 'attivita' | 'soci' | 'magazzinieri' | 'rendiconto' | 'pianificazione' | 'tipologie' | 'configurazione';
+export type PageKey = 'magazzino' | 'carico-scarico' | 'progetti' | 'attivita' | 'soci' | 'magazzinieri' | 'rendiconto' | 'pianificazione' | 'tipologie' | 'elenchi' | 'configurazione';
 
 interface NavItem {
   key: PageKey;
@@ -46,6 +48,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'soci',           label: 'Soci',                 icon: Users },
   { key: 'magazzinieri',   label: 'Magazzinieri',         icon: Warehouse },
   { key: 'tipologie',      label: 'Tipologie articoli',   icon: Tags, soloAdmin: true },
+  { key: 'elenchi',        label: 'Tipi ed elenchi',     icon: ListChecks, soloAdmin: true },
   { key: 'configurazione', label: 'Configurazione',     icon: Settings, soloAdmin: true },
 ];
 const AZIONI_RAPIDE: { tipo: AzioneRapidaTipo; label: string; icon: typeof Package }[] = [
@@ -62,9 +65,10 @@ interface LayoutProps {
   children: ReactNode;
   onAzioneRapida?: (tipo: AzioneRapidaTipo) => void;
   onProfilo?: () => void;
+  onApriNotifica?: (n: Notifica) => void;
 }
 
-export default function Layout({ currentPage, onNavigate, onAzioneRapida, onProfilo, children }: LayoutProps) {
+export default function Layout({ currentPage, onNavigate, onAzioneRapida, onProfilo, onApriNotifica, children }: LayoutProps) {
   const { user, signOut } = useAuth();
   const { isAdmin, puo } = useRole();
   const { config, logoUrl } = useConfigurazione();
@@ -191,6 +195,7 @@ export default function Layout({ currentPage, onNavigate, onAzioneRapida, onProf
             <Menu className="w-6 h-6" />
           </button>
           <h2 className="text-base font-semibold text-white">{activeLabel}</h2>
+          <Notifiche pagina={currentPage} onApri={(n) => onApriNotifica?.(n)} />
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 lg:p-8">{children}</main>

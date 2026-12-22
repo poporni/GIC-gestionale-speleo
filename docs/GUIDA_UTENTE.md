@@ -28,7 +28,8 @@ Un'utenza si crea sempre da un socio (pagina Soci, solo admin): email e ruolo, e
 | Soci | Anagrafica, anno di associazione, periodi di attività, utenze (solo admin; per gli utenti solo se abilitata) |
 | Magazzinieri | Elenco dei soci magazzinieri, attivo/non attivo |
 | Tipologie articoli | Categorie del materiale, con le più comuni già inserite (solo admin) |
-| Configurazione | Nome del gruppo, loghi, permessi, avvio guidato, backup (solo admin) |
+| Tipi ed elenchi | Tipi di attività, tipi di progetto, persone esterne (organizzatori e ospiti non soci) (solo admin) |
+| Configurazione | Nome del gruppo, loghi, permessi, chi può modificare gli inserimenti, avvio guidato, backup (solo admin) |
 
 Il menu laterale ha anche le **azioni rapide**: Nuova relazione, Nuovo progetto, Nuova attività pianificata, Movimenta su attività/progetto, Registra movimento, Stampa giacenza (PDF).
 
@@ -40,6 +41,11 @@ Il menu laterale ha anche le **azioni rapide**: Nuova relazione, Nuovo progetto,
 5. **Rendiconto di fine anno:** Panoramica, scegli l'anno e i filtri, poi Esporta PDF o immagini; i grafici seguono i filtri attivi.
 
 ## 5. Regole che l'app fa rispettare
+- Attività e uscite non si possono registrare con una data futura: per un'uscita ancora da fare usa la Pianificazione. Se la data è di più di 30 giorni fa compare una nota gialla (non blocca).
+- Per registrare relazioni serve un utente collegato a un socio: sarà lui il compilatore. Se non lo è, chiedi a un amministratore di collegarlo dalla scheda del socio.
+- Ogni relazione ha i **commenti**: li scrive chiunque; li modificano ed eliminano chi li ha scritti, chi ha compilato la relazione e gli admin.
+- La **campanella** in alto a destra mostra quanti commenti nuovi hai da leggere: sono quelli di altri sulle relazioni che hai compilato tu o dove hai già commentato. Premi una notifica per aprire la relazione direttamente sul commento; «Segna tutte come lette» azzera il numero.
+- Chi può modificare o eliminare attività, progetti e uscite lo decide l'admin in Configurazione («tutti modificano tutto» oppure «ognuno modifica le proprie»). Con la seconda scelta il referente di un progetto può modificare anche le uscite del suo progetto, e le uscite si possono sempre registrare in qualunque progetto.
 - Un socio che compare come partecipante non si può eliminare (si segna non attivo).
 - Una tipologia con articoli e un articolo con movimenti non si eliminano.
 - Non si può riconsegnare più materiale di quello consegnato.
@@ -51,6 +57,9 @@ Al primo accesso l'amministratore trova una procedura a 10 passi (si riapre semp
 
 ### Configurazione
 Si cambiano nome del gruppo, quattro colori e due loghi (uno per lo schermo, meglio quadrato e trasparente; uno più largo per PDF e immagini), i permessi del magazzino e la visibilità della pagina Soci. Il nome dell'app e il sottotitolo non sono modificabili da qui.
+
+### Tipi ed elenchi
+Dalla voce di menu **Tipi ed elenchi** gestisci i tipi di attività, i tipi di progetto e le persone esterne. Eliminare un nome lo toglie solo dalle proposte: le relazioni già registrate restano come sono. Rinominando puoi scegliere di aggiornare anche le relazioni già registrate. I nomi delle persone esterne si aggiungono da soli quando li usi in una relazione.
 
 ### Soci e utenze
 - Inserisci prima i soci, poi crea le utenze dalla scheda del socio (email e ruolo).

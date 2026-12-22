@@ -32,6 +32,10 @@ import PartecipantiSelect from '@/components/PartecipantiSelect';
 import type { CsvColumn } from '@/lib/csv';
 import { confrontaTesto } from '@/lib/ordinamento';
 import { normalizzaLink } from '@/lib/link';
+import { impostaPartecipantiProgetto } from '@/lib/progetti';
+import { oggiLocale, dataFutura, MSG_DATA_FUTURA, MSG_SENZA_SOCIO } from '@/lib/date';
+import { useTipiAttivita, useTipiProgetto, tipiPerFiltro } from '@/lib/tipi';
+import AvvisoData from '@/components/AvvisoData';
 import type { DettaglioRichiesto } from '@/App';
 import {
   STATO_LABEL,
@@ -86,21 +90,6 @@ interface RigaForm {
 
 /* ───────────────────────── Costanti ───────────────────────── */
 
-const TIPI = [
-  'Accompagnamento',
-  'Battuta di zona',
-  'Corso',
-  'Escursione in grotta',
-  'Esplorazione/scavo',
-  'Fotografia',
-  'Gita Sezionale',
-  'Palestra',
-  'Ricerca scientifica',
-  'Rilievo',
-  'Speleo-gita/postcorso',
-  'Stage',
-  'Uscita ricreativa',
-];
 
 const TIPI_COORDINATE = [
   'Gradi decimali (WGS84)',
@@ -136,7 +125,6 @@ const abbrevia = (elenco: string[] | null, max = 3) => {
   return `${elenco.slice(0, max).join(', ')} +${elenco.length - max}`;
 };
 
-const TODAY = new Date().toISOString().slice(0, 10);
 
 const inputClass =
   'w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blu-logo/30 focus:border-blu-logo/40 transition';
@@ -294,6 +282,9 @@ interface PianificazioneProps {
 
 export default function Pianificazione({ onApri, azione, onConsumaAzione }: PianificazioneProps) {
   const { idSocio } = useRole();
+  const tipiAtt = useTipiAttivita();
+  const tipiProg = useTipiProgetto();
+  const TIPI = useMemo(() => tipiPerFiltro(tipiAtt, tipiProg), [tipiAtt, tipiProg]);
 
   const [voci, setVoci] = useState<Voce[]>([]);
   const [articoli, setArticoli] = useState<Articolo[]>([]);
@@ -349,7 +340,7 @@ export default function Pianificazione({ onApri, azione, onConsumaAzione }: Pian
   const [regError, setRegError] = useState<string | null>(null);
   const [regWorking, setRegWorking] = useState(false);
   const [pdfOpen, setPdfOpen] = useState(false);
-  const [pdfDa, setPdfDa] = useState(TODAY);
+  const [pdfDa, setPdfDa] = useState(oggiLocale());
   const [pdfA, setPdfA] = useState(() => {
     const d = new Date();
     d.setMonth(d.getMonth() + 3);
@@ -414,7 +405,7 @@ export default function Pianificazione({ onApri, azione, onConsumaAzione }: Pian
     const gruppo = (v: Voce) => {
       if (!v.data_inizio) return 1;
       const fine = v.data_fine ?? v.data_inizio;
-      return fine >= TODAY ? 0 : 2;
+      return fine >= oggiLocale() ? 0 : 2;
     };
     const rank: Record<string, number> = { alta: 0, media: 1, bassa: 2 };
     const q = query.trim().toLowerCase();
@@ -423,7 +414,7 @@ export default function Pianificazione({ onApri, azione, onConsumaAzione }: Pian
         if (filtroStato === 'da_fare') {
           if (v.stato !== 'programmata' && v.stato !== 'da_pianificare') return false;
         } else if (filtroStato === 'da_registrare') {
-          if (v.stato !== 'programmata' || !v.data_inizio || (v.data_fine ?? v.data_inizio) >= TODAY) return false;
+          if (v.stato !== 'programmata' || !v.data_inizio || (v.data_fine ?? v.data_inizio) >= oggiLocale()) return false;
         } else if (filtroStato !== 'tutti' && v.stato !== filtroStato) return false;
         if (filtroTipo !== 'tutti' && v.tipo !== filtroTipo) return false;
         if (filtroPriorita !== 'tutte' && v.priorita !== filtroPriorita) return false;
@@ -620,7 +611,7 @@ export default function Pianificazione({ onApri, azione, onConsumaAzione }: Pian
   /* ── Registra come attività / uscita di progetto ── */
   const apriRegistra = (v: Voce) => {
     setReg({
-      data: v.data_inizio ?? TODAY,
+      data: v.data_inizio && v.data_inizio <= oggiLocale() ? v.data_inizio : oggiLocale(),
       tipo: v.tipo ?? '',
       topos: v.topos ?? '',
       descrizione: v.descrizione ?? '',
@@ -638,6 +629,8 @@ export default function Pianificazione({ onApri, azione, onConsumaAzione }: Pian
   const confermaRegistra = async () => {
     if (!detail) return;
     if (!reg.data) { setRegError('La data è obbligatoria.'); return; }
+    if (dataFutura(reg.data)) { setRegError(MSG_DATA_FUTURA); return; }
+    if (idSocio == null) { setRegError(MSG_SENZA_SOCIO); return; }
     if (regDest === 'trasforma') {
       if (trasf.modo === 'nuovo' && !trasf.titolo.trim()) { setRegError('Il titolo del nuovo progetto è obbligatorio.'); return; }
       if (trasf.modo === 'esistente' && !trasf.progetto) { setRegError('Scegli il progetto.'); return; }
@@ -676,7 +669,7 @@ export default function Pianificazione({ onApri, azione, onConsumaAzione }: Pian
         (p) => !attuali.some((q) => q.trim().toLowerCase() === p.trim().toLowerCase())
       );
       if (nuovi.length > 0) {
-        await supabase.from('progetti').update({ soci_partecipanti: [...attuali, ...nuovi] }).eq('id_progetto', detail.id_progetto!);
+        await impostaPartecipantiProgetto(detail.id_progetto!, [...attuali, ...nuovi]);
       }
     } else {
       idCreato = crypto.randomUUID();
@@ -758,7 +751,7 @@ export default function Pianificazione({ onApri, azione, onConsumaAzione }: Pian
     </span>
   );
 
-  const scaduta = (v: Voce) => v.stato === 'programmata' && !!v.data_inizio && (v.data_fine ?? v.data_inizio) < TODAY;
+  const scaduta = (v: Voce) => v.stato === 'programmata' && !!v.data_inizio && (v.data_fine ?? v.data_inizio) < oggiLocale();
 
   const linkMappaDetail = detail ? linkMappa(detail.tipo_coordinate, detail.coordinate) : null;
 
@@ -1076,7 +1069,8 @@ export default function Pianificazione({ onApri, azione, onConsumaAzione }: Pian
           )}
           <div>
             <label className={labelClass}>Data <span className="text-red-500">*</span></label>
-            <input type="date" value={reg.data} onChange={(e) => setReg((r) => ({ ...r, data: e.target.value }))} className={inputClass} />
+            <input type="date" value={reg.data} max={oggiLocale()} onChange={(e) => setReg((r) => ({ ...r, data: e.target.value }))} className={inputClass} />
+            <AvvisoData data={reg.data} />
           </div>
           <div>
             <label className={labelClass}>Tipo</label>

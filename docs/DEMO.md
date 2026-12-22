@@ -51,6 +51,9 @@ Chi prova può modificare i dati. Il ripristino **non è automatico**, a meno ch
 
 `azzera_demo.sql` **cancella tutto**: usalo solo sul progetto demo. `dati_demo.sql` rifiuta di partire se trova già dei soci.
 
+## Aggiornare la demo a una nuova versione
+Vedi `docs/AGGIORNAMENTO.md`, sezione «Aggiornare la demo»: l'ordine dei passi è importante.
+
 ## Avvertenze
 - Non usare il progetto demo per dati veri e non pubblicare le credenziali dell'admin se non vuoi che chiunque cambi nome del gruppo, colori e permessi.
 - Con pochi accessi il progetto va in pausa dopo una settimana: la demo si riattiva dal pannello Supabase, oppure si può usare l'automazione anti-pausa (punto 12 della guida) anche per questo progetto.

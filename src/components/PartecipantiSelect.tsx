@@ -33,21 +33,34 @@ export default function PartecipantiSelect({ value, onChange }: PartecipantiSele
       .then(({ data }) =>
         setTuttiLabel(new Set((data ?? []).map((r: { label_socio: string | null }) => (r.label_socio ?? '').trim().toLowerCase()))));
     // ospiti già inseriti in attività, progetti, uscite e pianificazione: si riproporranno, dal più frequente
-    Promise.all(
-      ['attivita', 'progetti', 'uscite_di_progetto', 'pianificazione'].map((t) =>
+    Promise.all([
+      supabase.from('persone_esterne').select('nome'),
+      ...['attivita', 'progetti', 'uscite_di_progetto', 'pianificazione'].map((t) =>
         supabase.from(t).select('ospiti_partecipanti').not('ospiti_partecipanti', 'is', null),
       ),
-    ).then((risposte) => {
+    ]).then(([elencoRis, ...risposte]) => {
+      // se l'elenco delle persone esterne esiste, propone solo quelle (l'admin può toglierne dall'elenco)
+      const elenco = elencoRis.error || !elencoRis.data
+        ? null
+        : new Set((elencoRis.data as { nome: string }[]).map((r) => r.nome.trim().toLowerCase()));
       const conteggio = new Map<string, { nome: string; n: number }>();
       for (const r of risposte) {
         for (const riga of (r.data ?? []) as { ospiti_partecipanti: string[] | null }[]) {
           for (const nome of riga.ospiti_partecipanti ?? []) {
             const chiave = nome.trim().toLowerCase();
             if (!chiave) continue;
+            if (elenco && !elenco.has(chiave)) continue;
             const voce = conteggio.get(chiave) ?? { nome: nome.trim(), n: 0 };
             voce.n += 1;
             conteggio.set(chiave, voce);
           }
+        }
+      }
+      // persone dell'elenco mai usate come ospiti: in fondo, in ordine alfabetico
+      if (elencoRis.data) {
+        for (const r of elencoRis.data as { nome: string }[]) {
+          const k = r.nome.trim().toLowerCase();
+          if (k && !conteggio.has(k)) conteggio.set(k, { nome: r.nome.trim(), n: 0 });
         }
       }
       setOspitiNoti(

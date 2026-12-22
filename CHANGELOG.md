@@ -1,5 +1,18 @@
 # Novità
 
+## 1.4.0
+**Questa versione cambia il database.** Prima di pubblicarla esegui nel SQL Editor di Supabase il file `database/migrazioni/006_versione_1_4_0.sql` (si può rieseguire senza danni e non cancella nessun dato). Istruzioni passo per passo: `docs/AGGIORNAMENTO.md`. Chi installa da zero esegue solo `001_installazione.sql`, che è già completo.
+- **Tipi ed elenchi** (nuova voce di menu per gli admin): i tipi di attività e di progetto si possono aggiungere, rinominare ed eliminare, come le tipologie degli articoli. Eliminare un tipo lo toglie solo dalle proposte; le relazioni già registrate non cambiano.
+- **Persone esterne**: gli organizzatori e gli ospiti che non sono soci vengono ricordati e riproposti. Si riempie da solo (e all'aggiornamento raccoglie i nomi già usati). Gli admin possono vedere, rinominare (anche nelle relazioni passate), eliminare o svuotare l'elenco.
+- **Chi può modificare gli inserimenti** (Configurazione): «tutti modificano tutto» (come prima, predefinito) oppure «ognuno modifica le proprie». Vale per attività, progetti e uscite; gli admin possono sempre tutto; il referente di un progetto può modificare le uscite del suo progetto; le uscite si possono registrare sempre in qualunque progetto; la Pianificazione resta modificabile da tutti. La regola è fatta rispettare anche dal database.
+- **Commenti** alle relazioni (attività e uscite): li modificano ed eliminano chi li ha scritti, chi ha compilato la relazione e gli admin. Se un'attività diventa uscita di progetto, i commenti la seguono.
+- **Notifiche**: campanella in alto a destra con il numero dei commenti da leggere. Avvisa quando qualcun altro commenta una relazione che hai compilato tu o dove hai già commentato; un clic apre la relazione e porta al commento. Si aggiorna da sola ogni minuto circa; i commenti si segnano come letti anche aprendo la relazione.
+- **Date**: non si possono registrare attività e uscite con data futura (per quelle da fare c'è la Pianificazione; «Registra come…» propone oggi se la data pianificata non è ancora arrivata). Se la data è di più di 30 giorni fa compare una nota gialla, senza bloccare. La data di oggi segue l'orologio del dispositivo.
+- **Compilatore obbligatorio**: le nuove attività, progetti e uscite richiedono un utente collegato a un socio. L'admin non ancora collegato vede un promemoria. Le relazioni vecchie senza compilatore restano com'erano (le modificano solo gli admin se è attiva la regola «le proprie»).
+- **Controllo della versione del database**: se il database non è aggiornato, l'admin vede un avviso con i passi da eseguire (e il contatto per chiedere aiuto), gli altri utenti un avviso breve. L'avviso compare solo se manca davvero l'aggiornamento, non per un problema di rete.
+- Backup, ripristino, controllo di integrità e dati della demo aggiornati alle nuove tabelle. Corretto l'elenco delle migrazioni in `database/migrazioni/LEGGIMI.md`.
+- Rimandata alla 1.5.0 la sezione per i magazzinieri (controllo di materiali, stato e scadenze).
+
 ## 1.3.4
 - Uscita: il pulsante «Esci» chiude solo la sessione del browser in uso (prima chiudeva anche quelle degli altri dispositivi con lo stesso utente, cosa scomoda nella demo con account condivisi) e svuota comunque il login locale se il server non risponde come previsto, per esempio dietro un filtro di rete.
 - Demo: sostituito un cognome dell'elenco dei dati inventati (`database/demo/dati_demo.sql`). Nessuna modifica al database: chi ha già una demo non deve fare nulla.

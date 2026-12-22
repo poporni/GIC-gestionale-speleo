@@ -157,6 +157,21 @@ begin
             case when i <= 5 then 'programmata' else 'da_pianificare' end, (array['alta','media','bassa'])[1+i%3],
             case when i <= 5 then current_date + i*6 end, 'Voce inventata per la demo.');
   end loop;
+  -- elenchi dei tipi (modificabili dagli admin) ---------------------------
+  insert into public.tipi_attivita(nome) select unnest(tipi_att) on conflict do nothing;
+  insert into public.tipi_attivita(nome) values ('Escursione in grotta') on conflict do nothing;
+  insert into public.tipi_progetto(nome)
+    select unnest(array['Battuta di zona','Corso','Esplorazione/scavo','Fotografia','Palestra','Ricerca scientifica','Rilievo','Speleo-gita/postcorso','Stage'])
+    on conflict do nothing;
+
+  -- qualche commento di esempio (l'elenco delle persone esterne si riempie da solo) ----
+  insert into public.commenti_relazioni(id_attivita, user_id, id_socio, testo, creato_il)
+  select a.id_attivita, gen_random_uuid(),
+         (select s.id_socio from public.soci s where s.id_socio <> coalesce(a.id_socio, 0) order by random() limit 1),
+         (array['Bella uscita, grazie per la relazione!','Aggiungo che il torrente era in piena.','Le foto sono nella cartella condivisa.'])[1 + (a.n % 3)::int],
+         now() - interval '2 days'
+  from (select id_attivita, id_socio, row_number() over (order by data_attivita desc) as n
+        from public.attivita order by data_attivita desc limit 4) a;
 end
 $demo$;
 

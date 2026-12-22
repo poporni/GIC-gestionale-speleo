@@ -173,6 +173,11 @@ select pg_temp.chk('Sicurezza','Trigger attesi mancanti','ERRORE',
 select pg_temp.chk('Sicurezza','Area file "logo-gruppo" mancante','AVVISO',
   $q$select 'manca' where not exists (select 1 from storage.buckets where id='logo-gruppo')$q$);
 
+select pg_temp.chk('Struttura','Versione del database (deve essere 1.4.0 o successiva)','INFO',
+  $q$select versione from public.versione_schema$q$);
+select pg_temp.chk('Struttura','Commenti senza relazione','ERRORE',
+  $q$select id::text from public.commenti_relazioni where id_attivita is null and id_uscita is null$q$);
+
 -- ================= RISULTATO =================
 select
   case when n < 0 then 'NON ESEGUITO' when n = 0 then 'OK' else gravita end as esito,

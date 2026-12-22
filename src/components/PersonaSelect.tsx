@@ -14,6 +14,7 @@ interface PersonaSelectProps {
 
 export default function PersonaSelect({ value, onChange, placeholder }: PersonaSelectProps) {
   const [soci, setSoci] = useState<Socio[]>([]);
+  const [esterne, setEsterne] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const ref = useRef<HTMLDivElement>(null);
@@ -25,6 +26,17 @@ export default function PersonaSelect({ value, onChange, placeholder }: PersonaS
       .eq('attivo', true)
       .then(({ data }) =>
         setSoci(((data ?? []) as Socio[]).sort((x, y) => (x.label_socio ?? '').localeCompare(y.label_socio ?? '', 'it', { sensitivity: 'base' }))));
+  }, []);
+
+  /* persone esterne già usate (organizzatori e ospiti che non sono soci) */
+  useEffect(() => {
+    supabase
+      .from('persone_esterne')
+      .select('nome')
+      .then(({ data, error }) => {
+        if (error || !data) return;
+        setEsterne((data as { nome: string }[]).map((r) => r.nome).sort((a, b) => a.localeCompare(b, 'it', { sensitivity: 'base' })));
+      });
   }, []);
 
   useEffect(() => {
@@ -40,6 +52,13 @@ export default function PersonaSelect({ value, onChange, placeholder }: PersonaS
     if (!q) return soci;
     return soci.filter((s) => (s.label_socio ?? '').toLowerCase().includes(q));
   }, [soci, search]);
+
+  const esterneFiltrate = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return q ? esterne.filter((n) => n.toLowerCase().includes(q)) : esterne;
+  }, [esterne, search]);
+  const nomeLiberoNuovo = search.trim() && !soci.some((s) => (s.label_socio ?? '').toLowerCase() === search.trim().toLowerCase())
+    && !esterne.some((n) => n.toLowerCase() === search.trim().toLowerCase());
 
   return (
     <div className="relative" ref={ref}>
@@ -77,7 +96,7 @@ export default function PersonaSelect({ value, onChange, placeholder }: PersonaS
             />
           </div>
           <ul className="max-h-52 overflow-y-auto">
-            {search.trim() && (
+            {nomeLiberoNuovo && (
               <li
                 onClick={() => {
                   onChange(search.trim());
@@ -103,6 +122,26 @@ export default function PersonaSelect({ value, onChange, placeholder }: PersonaS
                 }`}
               >
                 <span className="text-slate-800">{s.label_socio ?? s.id_socio}</span>
+              </li>
+            ))}
+            {esterneFiltrate.length > 0 && (
+              <li className="px-4 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-50 border-t border-slate-100">
+                Persone esterne
+              </li>
+            )}
+            {esterneFiltrate.map((n) => (
+              <li
+                key={`e-${n}`}
+                onClick={() => {
+                  onChange(n);
+                  setSearch('');
+                  setOpen(false);
+                }}
+                className={`px-4 py-2.5 cursor-pointer text-sm hover:bg-giallo-sfondo transition ${
+                  value === n ? 'bg-giallo-sfondo/60 font-medium' : ''
+                }`}
+              >
+                <span className="text-slate-800">{n}</span>
               </li>
             ))}
           </ul>

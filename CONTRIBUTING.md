@@ -9,7 +9,7 @@ Apri una *Issue* su GitHub. Indica: cosa volevi fare, cosa è successo, che brow
 1. Fai un *fork* e crea un ramo con un nome chiaro (`correzione-pdf-presenze`).
 2. Fai la modifica, piccola e mirata. Controlla che funzioni:
    `npm run typecheck` e `npm run build` devono passare senza errori.
-3. Se cambia il database, aggiungi un file numerato in `database/migrazioni/` (vedi il suo `LEGGIMI.md`) e rispetta la sicurezza: ogni tabella nuova ha la RLS attiva e regole esplicite; le funzioni `security definer` hanno `search_path` fisso.
+3. Se cambia il database, aggiorna `001_installazione.sql` e aggiungi un file numerato in `database/migrazioni/` con le sole modifiche (vedi il suo `LEGGIMI.md`) e rispetta la sicurezza: ogni tabella nuova ha la RLS attiva e regole esplicite; le funzioni `security definer` hanno `search_path` fisso.
 4. Aggiorna `CHANGELOG.md` e, se serve, la guida in `docs/`.
 5. Apri una *Pull Request* spiegando il perché della modifica.
 

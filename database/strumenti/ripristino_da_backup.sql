@@ -37,11 +37,17 @@ $json$::jsonb;
     'trasferimento_materiale_attivita','dettaglio_trasferimento_attivita',
     'trasferimento_materiale_progetto','dettaglio_trasferimento_progetti',
     'pianificazione','pianificazione_materiale'];
+  -- tabelle della 1.4.0: si caricano solo se il file di backup le contiene (un backup piu' vecchio non le ha)
+  nuove text[] := array['tipi_attivita','tipi_progetto','persone_esterne','commenti_relazioni','commenti_letti'];
+  n text;
 begin
   if f->>'formato' is distinct from 'gestionale-speleo-backup' then
     raise exception 'Il testo incollato non e'' un file di backup di Gestionale Speleo';
   end if;
   t := f->'tabelle';
+  foreach n in array nuove loop
+    if t ? n then elenco := elenco || n; end if;
+  end loop;
 
   -- sospende i controlli automatici (trigger) durante il caricamento: i dati arrivano gia' completi
   foreach tab in array elenco loop
@@ -88,7 +94,8 @@ begin
       colore_blu_logo = coalesce(r.colore_blu_logo, c.colore_blu_logo),
       colore_blu_sfondo = coalesce(r.colore_blu_sfondo, c.colore_blu_sfondo),
       pagina_soci_utenti = coalesce(r.pagina_soci_utenti, c.pagina_soci_utenti),
-      contatti_soci_utenti = coalesce(r.contatti_soci_utenti, c.contatti_soci_utenti)
+      contatti_soci_utenti = coalesce(r.contatti_soci_utenti, c.contatti_soci_utenti),
+      modifica_inserimenti = coalesce(r.modifica_inserimenti, c.modifica_inserimenti)
     from jsonb_populate_recordset(null::public.configurazione_gruppo, t->'configurazione_gruppo') r
     where c.id = 1 and r.id = 1;
   end if;
@@ -112,4 +119,5 @@ union all select 'uscite_di_progetto', count(*) from public.uscite_di_progetto
 union all select 'articoli', count(*) from public.materiale
 union all select 'carichi/scarichi', count(*) from public.carico_scarico_magazzino
 union all select 'pianificazione', count(*) from public.pianificazione
+union all select 'commenti', count(*) from public.commenti_relazioni
 order by 1;

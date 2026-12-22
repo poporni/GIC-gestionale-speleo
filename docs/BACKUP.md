@@ -1,7 +1,7 @@
 # Backup e ripristino dei dati
 
 ## Cosa viene salvato
-«Crea backup e scarica» (Configurazione → Backup dei dati) salva **tutte le tabelle dell'app**: soci (compresi i dati riservati), attività, progetti, magazzino, pianificazione, configurazione e profili utente. Non salva i loghi (si ricaricano da Configurazione) né le password: quelle stanno in Supabase Authentication.
+«Crea backup e scarica» (Configurazione → Backup dei dati) salva **tutte le tabelle dell'app**: soci (compresi i dati riservati), attività, progetti, magazzino, pianificazione, configurazione, profili utente, elenchi dei tipi, persone esterne e commenti. Non salva i loghi (si ricaricano da Configurazione) né le password: quelle stanno in Supabase Authentication.
 
 Una copia resta nel database (si conservano le ultime 10) e una si scarica come file `.json` sul tuo computer.
 

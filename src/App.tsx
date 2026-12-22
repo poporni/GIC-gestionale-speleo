@@ -14,8 +14,13 @@ import Rendiconto from '@/pages/Rendiconto';
 import Pianificazione from '@/pages/Pianificazione';
 import TipologieArticoli from '@/pages/TipologieArticoli';
 import Configurazione from '@/pages/Configurazione';
+import Elenchi from '@/pages/Elenchi';
+import AvvisoDatabase from '@/components/AvvisoDatabase';
+import type { Notifica } from '@/components/Notifiche';
+import { controllaVersioneDatabase, type StatoDatabase } from '@/lib/versioneDb';
+import { MSG_ADMIN_SENZA_SOCIO } from '@/lib/date';
 import { supabase } from '@/lib/supabase';
-import { Compass, KeyRound, Loader2 } from 'lucide-react';
+import { Compass, KeyRound, Loader2, AlertTriangle } from 'lucide-react';
 import AvvioGuidato from '@/components/AvvioGuidato';
 import WizardMovimenta from '@/components/WizardMovimenta';
 import { SceltaProgettoModal, SceltaArticoloModal } from '@/components/SceltaRapidaModal';
@@ -29,6 +34,10 @@ export interface DettaglioRichiesto {
   tab?: 'uscite' | 'materiale';
   /* Solo per le attività: apre subito «Trasforma in uscita di progetto» */
   apriTrasforma?: boolean;
+  /* Solo per i progetti: uscita da aprire nella scheda Uscite */
+  idUscita?: string;
+  /* Commento da mostrare ed evidenziare (arrivando da una notifica) */
+  idCommento?: number;
 }
 
 function ScegliPassword() {
@@ -142,6 +151,22 @@ function AppInner() {
     }
   }, [loading, loadingRole, session, isAdmin, config.avvio_completato]);
 
+  /* Versione del database: si controlla dopo l'accesso, l'avviso compare solo se manca davvero l'aggiornamento */
+  const [statoDb, setStatoDb] = useState<StatoDatabase>('aggiornato');
+  const ricontrollaDb = async () => { setStatoDb(await controllaVersioneDatabase()); };
+  useEffect(() => {
+    if (idUtente) void ricontrollaDb();
+    else setStatoDb('aggiornato');
+  }, [idUtente]);
+
+  const apriNotifica = (n: Notifica) => {
+    if (n.id_attivita) {
+      navigaConDettaglio('attivita', { tipo: 'attivita', id: n.id_attivita, idCommento: n.id });
+    } else if (n.id_progetto && n.id_uscita) {
+      navigaConDettaglio('progetti', { tipo: 'progetto', id: n.id_progetto, tab: 'uscite', idUscita: n.id_uscita, idCommento: n.id });
+    }
+  };
+
   const apriProfilo = () => {
     if (idSocio == null) return;
     setDettaglio(null);
@@ -186,8 +211,15 @@ function AppInner() {
 
     return (
     <>
-      <Layout currentPage={page} onNavigate={setPage} onAzioneRapida={avviaAzione} onProfilo={apriProfilo}>
+      <Layout currentPage={page} onNavigate={setPage} onAzioneRapida={avviaAzione} onProfilo={apriProfilo} onApriNotifica={apriNotifica}>
         <div key={refreshKey}>
+          {statoDb === 'da_aggiornare' && <AvvisoDatabase onRicontrolla={ricontrollaDb} />}
+          {isAdmin && idSocio == null && (
+            <div className="mb-5 flex items-start gap-3 rounded-2xl bg-amber-50 border border-amber-200 px-5 py-3 text-sm text-amber-800">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <p>{MSG_ADMIN_SENZA_SOCIO}</p>
+            </div>
+          )}
           {page === 'magazzino' && (
             <Magazzino
               onNavigate={(p, d) => {
@@ -227,6 +259,7 @@ function AppInner() {
           )}
           {page === 'magazzinieri' && <Magazzinieri />}
           {page === 'tipologie' && <TipologieArticoli />}
+          {page === 'elenchi' && <Elenchi />}
           {page === 'configurazione' && <Configurazione onApriAvvio={() => setAvvio({ stato: 'aperto', passo: 0 })} />}
           {page === 'rendiconto' && <Rendiconto onApri={(pagina, d) => navigaConDettaglio(pagina, d)} />}
           {page === 'pianificazione' && (

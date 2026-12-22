@@ -1,6 +1,6 @@
 -- =====================================================================
 -- ATTENZIONE: CANCELLA TUTTI I DATI (soci, attivita', progetti, magazzino,
--- pianificazione, tipologie). Usalo SOLO sul progetto Supabase della demo.
+-- pianificazione, tipologie, elenchi dei tipi e delle persone esterne, commenti). Usalo SOLO sul progetto Supabase della demo.
 -- Restano: configurazione, permessi e utenti (Authentication).
 -- =====================================================================
 create or replace function public.demo_azzera() returns void
@@ -12,7 +12,8 @@ declare
   elenco text[] := array[
     'dettaglio_trasferimento_attivita','dettaglio_trasferimento_progetti',
     'trasferimento_materiale_attivita','trasferimento_materiale_progetto',
-    'pianificazione_materiale','pianificazione','uscite_di_progetto','progetti','attivita',
+    'commenti_letti','commenti_relazioni','pianificazione_materiale','pianificazione','uscite_di_progetto','progetti','attivita',
+    'persone_esterne','tipi_attivita','tipi_progetto',
     'carico_scarico_magazzino','materiale','tipologia_materiale','magazzinieri',
     'soci_periodi_attivita','soci_riservati','soci'];
 begin

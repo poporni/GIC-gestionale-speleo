@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import {
   Pencil,
   Trash2,
@@ -22,19 +22,12 @@ import EsportaCsvButton from '@/components/EsportaCsvButton';
 import CompilatoreFisso from '@/components/CompilatoreFisso';
 import PersonaSelect from '@/components/PersonaSelect';
 import PartecipantiSelect from '@/components/PartecipantiSelect';
+import { impostaPartecipantiProgetto } from '@/lib/progetti';
+import { oggiLocale, dataFutura, MSG_DATA_FUTURA, MSG_SENZA_SOCIO } from '@/lib/date';
+import { useTipiAttivita } from '@/lib/tipi';
+import AvvisoData from '@/components/AvvisoData';
+import CommentiRelazione from '@/components/CommentiRelazione';
 import type { CsvColumn } from '@/lib/csv';
-
-const TIPI_USCITA = [
-  'Battuta di zona',
-  'Escursione in grotta',
-  'Esplorazione/scavo',
-  'Fotografia',
-  'Palestra',
-  'Ricerca scientifica',
-  'Rilievo',
-];
-
-const TODAY = new Date().toISOString().slice(0, 10);
 
 const fmtData = (s: string | null) =>
   s ? new Date(s).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
@@ -74,10 +67,16 @@ interface UsciteTabProps {
   onChanged: () => void;
   /* Apre il modulo di nuova uscita da fuori (pulsante nell'intestazione del dettaglio progetto) */
   apriNuovaUscita?: number | null;
+  /* Uscita (ed eventuale commento) da aprire subito, arrivando da una notifica */
+  uscitaRichiesta?: { id: string; idCommento: number | null } | null;
 }
 
-export default function UsciteTab({ progetto, onChanged, apriNuovaUscita }: UsciteTabProps) {
-  const { idSocio } = useRole();
+export default function UsciteTab({ progetto, onChanged, apriNuovaUscita, uscitaRichiesta }: UsciteTabProps) {
+  const [commentoEvidenziato, setCommentoEvidenziato] = useState<number | null>(null);
+  const richiestaGestita = useRef<typeof uscitaRichiesta>(null);
+  const { idSocio, puoModificareUscita } = useRole();
+  const TIPI_USCITA = useTipiAttivita();
+  const modificabile = (u: UscitaDiProgetto) => puoModificareUscita(u.id_socio, progetto.organizzatore);
 
   const [uscite, setUscite] = useState<UscitaDiProgetto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -161,6 +160,17 @@ export default function UsciteTab({ progetto, onChanged, apriNuovaUscita }: Usci
   const successiva =
     indiceDetail >= 0 && indiceDetail < cronologiche.length - 1 ? cronologiche[indiceDetail + 1] : null;
 
+  /* Apre l'uscita richiesta da una notifica */
+  useEffect(() => {
+    if (!uscitaRichiesta || richiestaGestita.current === uscitaRichiesta) return;
+    const u = uscite.find((x) => x.id_uscita === uscitaRichiesta.id);
+    if (u) {
+      richiestaGestita.current = uscitaRichiesta;
+      setDetail(u);
+      setCommentoEvidenziato(uscitaRichiesta.idCommento);
+    }
+  }, [uscitaRichiesta, uscite]);
+
   /* Aggiorna il dettaglio aperto quando la lista viene ricaricata */
   useEffect(() => {
     setDetail(prev => (prev ? uscite.find(u => u.id_uscita === prev.id_uscita) ?? null : null));
@@ -203,12 +213,9 @@ export default function UsciteTab({ progetto, onChanged, apriNuovaUscita }: Usci
     let partAggiornati = partProgetto;
     if (aggiunti.length > 0) {
       partAggiornati = [...partProgetto, ...aggiunti];
-      const { error } = await supabase
-        .from('progetti')
-        .update({ soci_partecipanti: partAggiornati })
-        .eq('id_progetto', progetto.id_progetto);
-      if (error) {
-        setErroreProgetto(`Errore nell'aggiornamento dei partecipanti del progetto: ${error.message}`);
+      const errMsg = await impostaPartecipantiProgetto(progetto.id_progetto, partAggiornati);
+      if (errMsg) {
+        setErroreProgetto(`Errore nell'aggiornamento dei partecipanti del progetto: ${errMsg}`);
         partAggiornati = partProgetto;
       } else {
         setAvvisoAggiunti(`Aggiunti ai partecipanti del progetto: ${aggiunti.join(', ')}`);
@@ -243,7 +250,7 @@ export default function UsciteTab({ progetto, onChanged, apriNuovaUscita }: Usci
     setIsClone(false);
     setFormOriginale([]);
     setForm({
-      data_uscita: TODAY,
+      data_uscita: oggiLocale(),
       tipo_uscita: '',
       topos_uscita: '',
       descrizione_uscita: '',
@@ -262,7 +269,7 @@ export default function UsciteTab({ progetto, onChanged, apriNuovaUscita }: Usci
     setIsClone(false);
     setFormOriginale(u.soci_partecipanti ?? []);
     setForm({
-      data_uscita: u.data_uscita ?? TODAY,
+      data_uscita: u.data_uscita ?? oggiLocale(),
       tipo_uscita: u.tipo_uscita ?? '',
       topos_uscita: u.topos_uscita ?? '',
       descrizione_uscita: u.descrizione_uscita ?? '',
@@ -281,7 +288,7 @@ export default function UsciteTab({ progetto, onChanged, apriNuovaUscita }: Usci
     setIsClone(true);
     setFormOriginale([]);
     setForm({
-      data_uscita: TODAY,
+      data_uscita: oggiLocale(),
       tipo_uscita: u.tipo_uscita ?? '',
       topos_uscita: u.topos_uscita ?? '',
       descrizione_uscita: u.descrizione_uscita ?? '',
@@ -299,6 +306,8 @@ export default function UsciteTab({ progetto, onChanged, apriNuovaUscita }: Usci
     if (!form) return;
     setFormError(null);
     if (!form.data_uscita) { setFormError("La data dell'uscita è obbligatoria."); return; }
+    if (dataFutura(form.data_uscita)) { setFormError(MSG_DATA_FUTURA); return; }
+    if (!editingId && idSocio == null) { setFormError(MSG_SENZA_SOCIO); return; }
 
     setSaving(true);
     const payload = {
@@ -350,13 +359,10 @@ export default function UsciteTab({ progetto, onChanged, apriNuovaUscita }: Usci
     setApplicandoRimozione(true);
     const partProgetto = await leggiPartecipantiProgetto();
     const rimasti = partProgetto.filter((p) => !rimozioneProposta.some((r) => stesso(r, p)));
-    const { error } = await supabase
-      .from('progetti')
-      .update({ soci_partecipanti: rimasti })
-      .eq('id_progetto', progetto.id_progetto);
+    const errMsg = await impostaPartecipantiProgetto(progetto.id_progetto, rimasti);
     setApplicandoRimozione(false);
-    if (error) {
-      setErroreProgetto(`Errore nell'aggiornamento dei partecipanti del progetto: ${error.message}`);
+    if (errMsg) {
+      setErroreProgetto(`Errore nell'aggiornamento dei partecipanti del progetto: ${errMsg}`);
     }
     setRimozioneProposta(null);
     onChanged();
@@ -388,9 +394,11 @@ export default function UsciteTab({ progetto, onChanged, apriNuovaUscita }: Usci
             <input
               type="date"
               value={form.data_uscita}
+              max={oggiLocale()}
               onChange={(e) => setForm(f => f ? { ...f, data_uscita: e.target.value } : f)}
               className={inputClass}
             />
+            <AvvisoData data={form.data_uscita} />
           </div>
 
           <div>
@@ -616,22 +624,28 @@ export default function UsciteTab({ progetto, onChanged, apriNuovaUscita }: Usci
                 <Copy className="w-4 h-4" />
                 Clona
               </button>
-              <button
+              {modificabile(detail) && <button
                 onClick={() => openEdit(detail)}
                 className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-giallo-logo text-blu-logo text-sm font-semibold shadow-sm hover:brightness-95 transition whitespace-nowrap"
               >
                 <Pencil className="w-4 h-4" />
                 Modifica
-              </button>
-              <button
+              </button>}
+              {modificabile(detail) && <button
                 onClick={() => setDeleteUscita(detail)}
                 className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-red-200 text-red-600 text-sm font-semibold shadow-sm hover:bg-red-50 transition whitespace-nowrap"
               >
                 <Trash2 className="w-4 h-4" />
                 Elimina
-              </button>
+              </button>}
             </div>
           </div>
+
+          {!modificabile(detail) && (
+            <p className="text-xs text-slate-500 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2">
+              Puoi modificare solo le relazioni che hai inserito tu. Rivolgiti a {compilatoreLabel(detail.id_socio)} o a un amministratore.
+            </p>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
             <div><span className="text-slate-400">Progetto:</span> <span className="text-slate-700">{progetto.label_progetto ?? progetto.descrizione_progetto ?? progetto.id_progetto}</span></div>
@@ -679,6 +693,8 @@ export default function UsciteTab({ progetto, onChanged, apriNuovaUscita }: Usci
             <p className="text-slate-700 text-sm mt-1 whitespace-pre-line">{detail.note ?? '—'}</p>
           </div>
         </div>
+
+        <CommentiRelazione idUscita={detail.id_uscita} idSocioCompilatore={detail.id_socio} evidenzia={commentoEvidenziato} />
 
         {moduloUscita}
         {finestraRimozione}
@@ -778,20 +794,20 @@ export default function UsciteTab({ progetto, onChanged, apriNuovaUscita }: Usci
                         >
                           <Copy className="w-4 h-4" />
                         </button>
-                        <button
+                        {modificabile(u) && <button
                           onClick={(e) => { e.stopPropagation(); openEdit(u); }}
                           title="Modifica"
                           className="p-2 rounded-lg text-slate-400 hover:text-blu-logo hover:bg-slate-100 transition"
                         >
                           <Pencil className="w-4 h-4" />
-                        </button>
-                        <button
+                        </button>}
+                        {modificabile(u) && <button
                           onClick={(e) => { e.stopPropagation(); setDeleteUscita(u); }}
                           title="Elimina"
                           className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
                         >
                           <Trash2 className="w-4 h-4" />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>
